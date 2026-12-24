@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.0
+
+- Read project exclusions from `ogfmt.json` for directories and explicit paths.
+- Support `--stdin-filepath` and preserve ignored editor input byte for byte.
+
 ## v0.3.0
 
 - Wrap Go files and snippets at 80 columns with four-column tab stops.

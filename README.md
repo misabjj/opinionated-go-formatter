@@ -34,6 +34,30 @@ changed file atomically. Directory scans skip hidden files, ignored paths,
 `vendor`, `node_modules`, and `target`. Up to four workers format files in
 parallel, with output kept in traversal order.
 
+## Ignore files and folders
+
+Create `ogfmt.json` in your project root. For example, this skips the
+top-level `tools` folder, every `generated` folder, and Go protobuf files.
+
+```json
+{
+  "ignore": ["/tools/", "generated/", "*.pb.go"]
+}
+```
+
+Patterns use the same matcher as `.gitignore`. A leading slash anchors the
+pattern to the folder containing the config. Nested configs add exclusions.
+When you pass a path, the formatter looks for configs from that path up to
+the nearest Git root or filesystem root.
+
+Ignored paths are skipped during previews, `--check`, and `-w`, even when
+you name a file directly. Directory scans also honor `.gitignore` and
+`.ignore`.
+
+For stdin, the formatter checks the working directory. Editors can pass
+`--stdin-filepath path/to/file.go` to apply filename patterns too. Ignored
+stdin is returned unchanged.
+
 ## Formatting
 
 The formatter wraps code at 80 columns, with tab stops every four columns.

@@ -54,6 +54,9 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 		"blank",
 		"spacing before error checks: blank, compact or preserve",
 	)
+	stdinPath := flags.String(
+		"stdin-filepath", "", "use this file path for stdin ignore rules",
+	)
 	version := flags.Bool("version", false, "print version")
 
 	if err := flags.Parse(args); err != nil {
@@ -65,7 +68,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 	}
 
 	if *version {
-		fmt.Fprintln(out, "opinionated-go-formatter 0.3.0")
+		fmt.Fprintln(out, "opinionated-go-formatter 0.4.0")
 
 		return 0, nil
 	}
@@ -78,9 +81,25 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 		return 2, errors.New("choose either -w or --check")
 	}
 
+	if *stdinPath != "" && flags.NArg() != 0 {
+		return 2, errors.New("--stdin-filepath requires stdin")
+	}
+
 	if flags.NArg() == 0 {
 		if write || *check {
 			return 2, errors.New("-w and --check require a path")
+		}
+
+		_, ignored, err := rulesForTarget(*stdinPath, *stdinPath == "")
+
+		if err != nil {
+			return 2, err
+		}
+
+		if ignored {
+			_, err := io.Copy(out, in)
+
+			return 0, err
 		}
 
 		src, err := io.ReadAll(in)
@@ -146,9 +165,19 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 			return 2, err
 		}
 
+		rules, ignored, err := rulesForTarget(root, info.IsDir())
+
+		if err != nil {
+			return 2, err
+		}
+
+		if ignored {
+			continue
+		}
+
 		switch {
 			case info.IsDir():
-				err = walk(root, nil, visit)
+				err = walk(root, rules, visit)
 			case info.Mode().IsRegular() && filepath.Ext(root) == ".go":
 				err = visit(root)
 			default:
@@ -231,12 +260,13 @@ func formatBatch(
 	return nil
 }
 
-type ruleSet struct {
-	base  string
-	rules *ignore.GitIgnore
-}
+func walk(dir string, rules ignoreRules, visit func(string) error) error {
+	absolute, err := filepath.Abs(dir)
 
-func walk(dir string, rules []ruleSet, visit func(string) error) error {
+	if err != nil {
+		return err
+	}
+
 	entries, err := os.ReadDir(dir)
 
 	if err != nil {
@@ -253,7 +283,7 @@ func walk(dir string, rules []ruleSet, visit func(string) error) error {
 			return err
 		}
 
-		rules = append(rules, ruleSet{dir, pattern})
+		rules = append(rules, ruleSet{absolute, pattern})
 	}
 	for _, entry := range entries {
 		name := entry.Name()
@@ -270,34 +300,22 @@ func walk(dir string, rules []ruleSet, visit func(string) error) error {
 			continue
 		}
 
-		ignored := false
-		for _, set := range rules {
-			rel, err := filepath.Rel(set.base, path)
+		target := filepath.Join(absolute, name)
+		if rules.matches(target, entry.IsDir()) {
+			continue
+		}
+
+		if entry.IsDir() {
+			childRules, err := rules.withConfig(target)
 
 			if err != nil {
 				return err
 			}
 
-			if entry.IsDir() {
-				rel += "/"
+			if err := walk(path, childRules, visit); err != nil {
+				return err
 			}
-
-			if set.rules.MatchesPath(rel) {
-				ignored = true
-				break
-			}
-		}
-		if ignored {
-			continue
-		}
-
-		if entry.IsDir() {
-			err = walk(path, rules, visit)
-		} else {
-			err = visit(path)
-		}
-
-		if err != nil {
+		} else if err := visit(path); err != nil {
 			return err
 		}
 	}
