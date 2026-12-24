@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.3
+
+- Remove blank lines before closing braces in statement blocks. Preserve
+  spacing before returns and the final newline of editor selections.
+
 ## v0.5.2
 
 - Remove blank lines immediately inside Go statement blocks, including

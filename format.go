@@ -223,7 +223,12 @@ type lineStyle struct {
 	gap          string
 }
 
-func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
+func (frame sourceFrame) layout(
+	code []byte,
+	pos *token.File,
+	file *ast.File,
+	gap string,
+) []byte {
 	// Use physical lines even when source contains //line directives.
 	line := func(position token.Pos) int {
 		return pos.PositionFor(position, false).Line
@@ -256,8 +261,12 @@ func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
 			case *ast.TypeSwitchStmt:
 				body = node.Body
 			case *ast.BlockStmt:
-				if line(node.Lbrace) < line(node.Rbrace) {
-					styles[line(node.Lbrace)+1].skipBlank = true
+				// Leave the boundaries of a wrapped editor selection intact.
+				open, close := line(node.Lbrace), line(node.Rbrace)
+				if open < close &&
+					pos.Offset(node.Lbrace) >= len(frame.prefix) {
+					styles[open+1].skipBlank = true
+					styles[close-1].skipBlank = true
 				}
 
 				list = node.List

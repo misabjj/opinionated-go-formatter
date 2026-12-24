@@ -396,3 +396,39 @@ func register() {
 `
 	checkFormatting(test, input, expected)
 }
+
+func TestRemoveBlankLineBeforeClosingBrace(test *testing.T) {
+	input := `package dogs
+
+func store(request *web.Request) *web.Response {
+	if err := model.Create(request, &dog); err != nil {
+		return web.Fail(err)
+
+	}
+
+	inertia.Flash(request, "registeredDog", dog.Name)
+
+	return web.RedirectRoute("dogs.create")
+
+}
+`
+	expected := `package dogs
+
+func store(request *web.Request) *web.Response {
+	if err := model.Create(request, &dog); err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(request, "registeredDog", dog.Name)
+
+	return web.RedirectRoute("dogs.create")
+}
+`
+	checkFormatting(test, input, expected)
+}
+
+func TestClosingBracePreservesSnippetNewline(test *testing.T) {
+	input := "if ready() {\n\tsave()\n\n}\n"
+	expected := "if ready() {\n\tsave()\n}\n"
+	checkFormatting(test, input, expected)
+}

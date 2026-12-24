@@ -48,7 +48,7 @@ func formatExpanded(
 			return nil, err
 		}
 
-		code := layout(wrapped, positions, file, gap)
+		code := frame.layout(wrapped, positions, file, gap)
 		content := frame.content(code)
 		long := longLines(code)
 		if len(long) == 0 {
