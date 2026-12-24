@@ -2,14 +2,20 @@
 
 const { execFile } = require("node:child_process");
 const path = require("node:path");
+const { promisify } = require("node:util");
 
-function formatSource(binary, source, filename, gap, signal) {
+async function initializeConfig(binary, folder) {
+    await promisify(execFile)(binary, ["init"], { cwd: folder, windowsHide: true });
+    return path.join(folder, "ogfmt.json");
+}
+
+function formatSource(binary, source, filename, gap, signal, workspaceFolder) {
     const args = ["--error-gap", gap];
     if (filename) args.push("--stdin-filepath", filename);
 
     return new Promise((resolve, reject) => {
         const child = execFile(binary, args, {
-            cwd: filename ? path.dirname(filename) : path.dirname(binary),
+            cwd: filename ? path.dirname(filename) : (workspaceFolder ?? path.dirname(binary)),
             windowsHide: true,
             maxBuffer: 64 * 1024 * 1024,
             signal,
@@ -43,6 +49,8 @@ function activate(context) {
             const { uri, version } = document;
             const source = document.getText();
             const filename = uri.scheme === "file" ? uri.fsPath : undefined;
+            const folders = vscode.workspace.workspaceFolders;
+            const workspaceFolder = folders?.length === 1 ? folders[0].uri.fsPath : undefined;
             const settings = vscode.workspace.getConfiguration("opinionatedGoFormatter", uri);
             const controller = new AbortController();
             const cancel = token.onCancellationRequested(() => controller.abort());
@@ -50,6 +58,7 @@ function activate(context) {
             try {
                 const output = await formatSource(
                     binary, source, filename, settings.get("errorGap", "blank"), controller.signal,
+                    workspaceFolder,
                 );
                 if (token.isCancellationRequested || document.version !== version ||
                     document.isClosed || output === undefined) return [];
@@ -73,8 +82,24 @@ function activate(context) {
     };
 
     context.subscriptions.push(
+        vscode.commands.registerCommand("opinionatedGoFormatter.init", async () => {
+            const folders = vscode.workspace.workspaceFolders;
+            if (!folders?.length) {
+                return vscode.window.showWarningMessage("Open a folder to create ogfmt.json.");
+            }
+            const folder = folders.length === 1 ? folders[0] :
+                await vscode.window.showWorkspaceFolderPick({ placeHolder: "Where should ogfmt.json go?" });
+            if (!folder) return;
+
+            try {
+                const config = await initializeConfig(binary, folder.uri.fsPath);
+                await vscode.window.showTextDocument(vscode.Uri.file(config));
+            } catch (error) {
+                vscode.window.showErrorMessage(error.stderr?.trim() || error.message);
+            }
+        }),
         vscode.languages.registerDocumentFormattingEditProvider(selector, provider),
     );
 }
 
-module.exports = { activate, formatSource };
+module.exports = { activate, formatSource, initializeConfig };

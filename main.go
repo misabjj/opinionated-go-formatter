@@ -28,15 +28,31 @@ func main() {
 }
 
 func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
+	if len(args) > 0 && args[0] == "init" {
+		if len(args) != 1 {
+			return 2, errors.New("usage: opinionated-go-formatter init")
+		}
+
+		if err := initConfig(); err != nil {
+			return 2, err
+		}
+
+		fmt.Fprintln(out, "Created", configName)
+
+		return 0, nil
+	}
+
 	flags := flag.NewFlagSet("opinionated-go-formatter", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 
 	flags.Usage = func() {
 		fmt.Fprintln(
 			stderr,
-			"Usage: opinionated-go-formatter [options] [file.go | directory "+
-				"...]\nReads stdin without paths. Writes to stdout by "+
-				"default.",
+			`Usage: opinionated-go-formatter [options] [file.go | directory ...]
+       opinionated-go-formatter init
+
+With no paths, read stdin and write to stdout.
+Run init to create ogfmt.json in the current directory.`,
 		)
 		flags.PrintDefaults()
 	}
@@ -55,7 +71,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 		"spacing before error checks: blank, compact or preserve",
 	)
 	stdinPath := flags.String(
-		"stdin-filepath", "", "use this file path for stdin ignore rules",
+		"stdin-filepath", "", "use this file path for stdin configuration",
 	)
 	version := flags.Bool("version", false, "print version")
 
@@ -68,7 +84,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 	}
 
 	if *version {
-		fmt.Fprintln(out, "opinionated-go-formatter 0.5.11")
+		fmt.Fprintln(out, "opinionated-go-formatter 0.6.0")
 
 		return 0, nil
 	}
@@ -90,7 +106,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 			return 2, errors.New("-w and --check require a path")
 		}
 
-		_, ignored, err := rulesForTarget(*stdinPath, *stdinPath == "")
+		rules, ignored, err := rulesForTarget(*stdinPath, *stdinPath == "")
 
 		if err != nil {
 			return 2, err
@@ -108,7 +124,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 			return 2, err
 		}
 
-		code, err := formatGo(src, *gap)
+		code, err := rules.options.formatGo(src, *gap)
 
 		if err != nil {
 			return 2, err
@@ -143,7 +159,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 	}
 
 	const batchSize = 64
-	var pending []string
+	var pending []formatJob
 
 	flush := func() error {
 		err := formatBatch(pending, *gap, emit)
@@ -152,8 +168,8 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 		return err
 	}
 
-	visit := func(path string) error {
-		pending = append(pending, path)
+	visit := func(path string, options formatOptions) error {
+		pending = append(pending, formatJob{path, options})
 
 		if len(pending) == batchSize {
 			return flush()
@@ -184,7 +200,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 				err = walk(root, rules, visit)
 
 			case info.Mode().IsRegular() && filepath.Ext(root) == ".go":
-				err = visit(root)
+				err = visit(root, rules.options)
 
 			default:
 				return 2,
@@ -203,14 +219,19 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 	return status, nil
 }
 
+type formatJob struct {
+	path    string
+	options formatOptions
+}
+
 // Workers read and format independently. Only the caller writes results so
 // stdout, diagnostics, and -w stay in the original traversal order.
 func formatBatch(
-	paths []string,
+	jobs []formatJob,
 	gap string,
 	emit func(string, []byte, []byte) error,
 ) error {
-	if len(paths) == 0 {
+	if len(jobs) == 0 {
 		return nil
 	}
 
@@ -218,27 +239,28 @@ func formatBatch(
 		src, code []byte
 		err       error
 	}
-	results := make([]fileResult, len(paths))
+	results := make([]fileResult, len(jobs))
 	var next atomic.Int32
 
 	work := func() {
 		for {
 			fileIndex := int(next.Add(1)) - 1
 
-			if fileIndex >= len(paths) {
+			if fileIndex >= len(jobs) {
 				return
 			}
 
+			job := jobs[fileIndex]
 			result := &results[fileIndex]
-			result.src, result.err = os.ReadFile(paths[fileIndex])
+			result.src, result.err = os.ReadFile(job.path)
 
 			if result.err == nil {
-				result.code, result.err = formatGo(result.src, gap)
+				result.code, result.err = job.options.formatGo(result.src, gap)
 
 				if result.err != nil {
 					result.err = fmt.Errorf(
 						"%s: %w",
-						paths[fileIndex],
+						job.path,
 						result.err,
 					)
 				}
@@ -248,7 +270,7 @@ func formatBatch(
 
 	var wg sync.WaitGroup
 
-	if len(paths) >= 8 {
+	if len(jobs) >= 8 {
 		workerCount := min(4, runtime.GOMAXPROCS(0))
 
 		for range workerCount - 1 {
@@ -264,7 +286,11 @@ func formatBatch(
 			return result.err
 		}
 
-		if err := emit(paths[fileIndex], result.src, result.code); err != nil {
+		if err := emit(
+			jobs[fileIndex].path,
+			result.src,
+			result.code,
+		); err != nil {
 			return err
 		}
 	}
@@ -272,7 +298,11 @@ func formatBatch(
 	return nil
 }
 
-func walk(dir string, rules ignoreRules, visit func(string) error) error {
+func walk(
+	dir string,
+	rules projectRules,
+	visit func(string, formatOptions) error,
+) error {
 	absolute, err := filepath.Abs(dir)
 
 	if err != nil {
@@ -296,7 +326,10 @@ func walk(dir string, rules ignoreRules, visit func(string) error) error {
 			return err
 		}
 
-		rules = append(rules, ruleSet{absolute, pattern})
+		rules.ignoreRules = append(
+			rules.ignoreRules,
+			ruleSet{absolute, pattern},
+		)
 	}
 
 	for _, entry := range entries {
@@ -332,7 +365,7 @@ func walk(dir string, rules ignoreRules, visit func(string) error) error {
 			if err := walk(path, childRules, visit); err != nil {
 				return err
 			}
-		} else if err := visit(path); err != nil {
+		} else if err := visit(path, rules.options); err != nil {
 			return err
 		}
 	}

@@ -4,6 +4,17 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "maxWidth": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 80,
+      "description": "Target line width in columns. Lines without a safe break may be longer."
+    },
+    "indentSize": {
+      "type": "integer",
+      "enum": [2, 4],
+      "description": "Spaces per indentation level. Omit to inherit the parent setting or use Go tabs."
+    },
     "ignore": {
       "type": "array",
       "description": "Patterns to skip relative to this config. Start with / to anchor a path here.",

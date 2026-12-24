@@ -1,6 +1,6 @@
 # Opinionated Go Formatter
 
-Format Go files on save with 80-column wrapping, indented switch cases,
+Format Go files on save with configurable line wrapping, indented switch cases,
 aligned fields, and a blank line before error checks. The formatter runs
 locally. Each platform package includes its own executable.
 
@@ -45,13 +45,24 @@ Set `opinionatedGoFormatter.errorGap` to `blank` (default), `compact`, or
 `preserve`. Wrapping counts four columns per tab. Raw strings, comments
 and expressions without a safe break can exceed the width.
 
-## Exclude files
+## Project configuration
 
-Add `ogfmt.json` to the project root. The extension includes JSON completion
-for this file and reads changes on the next format.
+Run **Opinionated Go Formatter: Initialize Configuration** from the Command
+Palette to create and open `ogfmt.json` in your workspace folder. The command
+leaves an existing file untouched. You can also run
+`opinionated-go-formatter init` from the CLI.
+
+The initializer sets `maxWidth` to 80 and `indentSize` to 4. Set `maxWidth`
+to any positive integer and `indentSize` to 2 or 4 spaces. Omitted settings
+inherit from parent folders. Without an indentation setting, Go tabs remain
+the default.
+
+The extension offers JSON completion and reads changes on the next format.
 
 ```json
 {
+  "maxWidth": 100,
+  "indentSize": 2,
   "ignore": ["/database/migrations/", "/tools/", "generated/", "*.pb.go"]
 }
 ```

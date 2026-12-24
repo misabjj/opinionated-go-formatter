@@ -8,9 +8,6 @@ import (
 	"strings"
 )
 
-const maxWidth = 80
-const tabWidth = 4
-
 type sourceFrame struct {
 	prefix, suffix string
 }
@@ -29,7 +26,7 @@ func (frame sourceFrame) content(code []byte) []byte {
 
 // Measure the final layout, including case indentation and aligned fields.
 // An outer break can make a nested call fit without any further changes.
-func formatExpanded(
+func (options formatOptions) formatExpanded(
 	source []byte,
 	gap string,
 	frame sourceFrame,
@@ -48,9 +45,9 @@ func formatExpanded(
 			return nil, err
 		}
 
-		code := frame.layout(wrapped, positions, file, gap)
+		code := frame.layout(wrapped, positions, file, gap, options.indentSize)
 		content := frame.content(code)
-		long := longLines(code)
+		long := options.longLines(code)
 
 		if len(long) == 0 {
 			return content, nil
@@ -65,9 +62,10 @@ func formatExpanded(
 		}
 
 		plan := widthPlan{
-			code:      code,
-			positions: positions,
-			long:      long,
+			formatOptions: options,
+			code:          code,
+			positions:     positions,
+			long:          long,
 		}
 		plan.wrapLines(file)
 
@@ -97,20 +95,21 @@ func columns(text []byte) int {
 
 func nextColumn(width int, character rune) int {
 	if character == '\t' {
-		return width + tabWidth - width%tabWidth
+		return width + defaultTabWidth - width%defaultTabWidth
 	}
 
 	return width + 1
 }
 
-func longLines(code []byte) map[int]bool {
+func (options formatOptions) longLines(code []byte) map[int]bool {
 	var long map[int]bool
 	row := 0
 
 	for line := range bytes.SplitSeq(code, []byte("\n")) {
 		row++
 
-		if len(line) > maxWidth/tabWidth && columns(line) > maxWidth {
+		if len(line) > options.maxWidth/defaultTabWidth &&
+			columns(line) > options.maxWidth {
 			if long == nil {
 				long = make(map[int]bool)
 			}
@@ -123,6 +122,7 @@ func longLines(code []byte) map[int]bool {
 }
 
 type widthPlan struct {
+	formatOptions
 	code      []byte
 	positions *token.File
 	long      map[int]bool
@@ -155,7 +155,7 @@ func (plan *widthPlan) wrapLines(file *ast.File) {
 				start := plan.positions.LineStart(row)
 				prefix := plan.between(start, comment.Pos())
 
-				if columns(bytes.TrimRight(prefix, " \t")) <= maxWidth {
+				if columns(bytes.TrimRight(prefix, " \t")) <= plan.maxWidth {
 					delete(plan.long, row)
 				}
 			}
@@ -293,7 +293,13 @@ func (plan *widthPlan) wrapString(value ast.Expr) {
 	prefix := plan.between(plan.positions.LineStart(row), literal.Pos())
 	indent := len(prefix) - len(bytes.TrimLeft(prefix, " \t"))
 	width := columns(prefix) + 1
-	continuation := columns(prefix[:indent]) + tabWidth + 1
+	step := plan.indentSize
+
+	if step == 0 {
+		step = defaultTabWidth
+	}
+
+	continuation := columns(prefix[:indent]) + step + 1
 	text := literal.Value[1 : len(literal.Value)-1]
 
 	for start := 0; start < len(text); {
@@ -302,7 +308,7 @@ func (plan *widthPlan) wrapString(value ast.Expr) {
 		for offset, character := range text[start:] {
 			width = nextColumn(width, character)
 
-			if width+3 > maxWidth { // Closing quote, space and plus.
+			if width+3 > plan.maxWidth { // Closing quote, space and plus.
 				break
 			}
 
@@ -311,7 +317,8 @@ func (plan *widthPlan) wrapString(value ast.Expr) {
 			}
 		}
 
-		if width+3 <= maxWidth || lastSpace <= start || lastSpace == len(text) {
+		if width+3 <= plan.maxWidth || lastSpace <= start ||
+			lastSpace == len(text) {
 			return
 		}
 

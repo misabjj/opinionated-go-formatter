@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -118,6 +120,14 @@ func TestInvalidProjectConfig(test *testing.T) {
 		`{} {}`,
 		`null`,
 		`{"ignore":null}`,
+		`{"maxWidth":0}`,
+		`{"maxWidth":-1}`,
+		`{"maxWidth":null}`,
+		`{"maxWidth":80.5}`,
+		`{"indentSize":null}`,
+		`{"indentSize":0}`,
+		`{"indentSize":3}`,
+		`{"indentSize":"2"}`,
 	} {
 		writeFixture(test, "ogfmt.json", config)
 		status, err := run([]string{"-w", "."}, nil, io.Discard, io.Discard)
@@ -129,6 +139,132 @@ func TestInvalidProjectConfig(test *testing.T) {
 				config,
 				status,
 				err,
+			)
+		}
+	}
+}
+
+func TestInitConfig(test *testing.T) {
+	test.Chdir(test.TempDir())
+	var output bytes.Buffer
+	status, err := run([]string{"init"}, nil, &output, io.Discard)
+
+	if status != 0 || err != nil ||
+		!strings.Contains(output.String(), configName) {
+		test.Fatalf("init returned %d, %v, %q", status, err, output.String())
+	}
+
+	data, err := os.ReadFile(configName)
+
+	if err != nil {
+		test.Fatal(err)
+	}
+
+	var config struct {
+		MaxWidth   int
+		IndentSize int
+		Ignore     []string
+	}
+
+	if err := json.Unmarshal(
+		data,
+		&config,
+	); err != nil || config.MaxWidth != 80 ||
+		config.IndentSize != 4 || config.Ignore == nil ||
+		len(config.Ignore) != 0 {
+		test.Fatalf("invalid starter config: %s (%v)", data, err)
+	}
+
+	const existing = `{"maxWidth":120,"ignore":["generated/"]}`
+	writeFixture(test, configName, existing)
+	status, err = run([]string{"init"}, nil, io.Discard, io.Discard)
+
+	if status != 2 || err == nil {
+		test.Fatalf("expected init to fail, got %d, %v", status, err)
+	}
+
+	data, err = os.ReadFile(configName)
+
+	if err != nil || string(data) != existing {
+		test.Fatalf("existing config changed: %q, %v", data, err)
+	}
+}
+
+func TestNestedFormattingOptions(test *testing.T) {
+	test.Chdir(test.TempDir())
+	writeFixture(test, configName, `{"indentSize":2,"maxWidth":38}`)
+	writeFixture(test, "narrow/ogfmt.json", `{"indentSize":4}`)
+	writeFixture(test, "wide/ogfmt.json", `{"maxWidth":120}`)
+	const source = `package cats
+func send(){
+save(firstName, lastName, ownerName)
+}
+`
+	const flat = `package cats
+
+func send() {
+  save(firstName, lastName, ownerName)
+}
+`
+	const wrapped = `package cats
+
+func send() {
+    save(
+        firstName,
+        lastName,
+        ownerName,
+    )
+}
+`
+	files := map[string]string{
+		"root.go":      flat,
+		"wide/send.go": flat,
+	}
+
+	for index := range 12 {
+		files[fmt.Sprintf("narrow/send%d.go", index)] = wrapped
+	}
+
+	for path := range files {
+		writeFixture(test, path, source)
+	}
+
+	for _, args := range [][]string{{"-w", "."}, {"--check", "."}} {
+		status, err := run(args, nil, io.Discard, io.Discard)
+
+		if err != nil || status != 0 {
+			test.Fatalf("%v returned %d, %v", args, status, err)
+		}
+	}
+
+	for path, expected := range files {
+		actual, err := os.ReadFile(path)
+
+		if err != nil || string(actual) != expected {
+			test.Fatalf("%s: got %q, %v, want %q", path, actual, err, expected)
+		}
+	}
+}
+
+func TestWidthAndSpaceIndentationOnStdin(test *testing.T) {
+	test.Chdir(test.TempDir())
+	writeFixture(test, configName, `{"indentSize":2,"maxWidth":120}`)
+	message := strings.Repeat("word ", 17) + "end"
+	source :=
+		"package cats\n\nfunc send() {\n  switch kind {\n    case cat:\n      show(\"" +
+			message +
+			"\")\n\n    default:\n      show(`hello\n\tworld`)\n  }\n}\n"
+
+	for _, args := range [][]string{nil, {"--stdin-filepath", "cats.go"}} {
+		var output bytes.Buffer
+		status, err := run(args, strings.NewReader(source), &output, io.Discard)
+
+		if err != nil || status != 0 || output.String() != source {
+			test.Fatalf(
+				"stdin: got %q, %v, want %q",
+				output.String(),
+				err,
+				source,
 			)
 		}
 	}

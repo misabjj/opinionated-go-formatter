@@ -7,7 +7,8 @@ A Go formatter for the command line and VS Code. It uses Go's standard
 
 | Go code | Default formatting |
 | --- | --- |
-| Long lines | Wraps calls, signatures, type parameters, conditions, assignments, return values, and lists at 80 columns where possible. Tabs use four-column stops. |
+| Long lines | Wraps calls, signatures, type parameters, conditions, assignments, return values, and lists at `maxWidth` where possible. The default is 80 columns. |
+| Indentation | Uses Go tabs by default. Set `indentSize` to 2 or 4 to use spaces. |
 | Control flow | Adds a blank line before and after `if`, `for`, `for range`, `switch`, `select`, and standalone blocks when another statement is adjacent. Keeps `else` attached. |
 | Block boundaries | Removes blank lines just inside opening and closing braces of statement blocks and after the opening brace of a composite literal. |
 | Error checks and returns | Adds a blank line before `if err != nil` and `return` when they follow another statement. Error spacing is [configurable](#error-checks). |
@@ -18,7 +19,8 @@ A Go formatter for the command line and VS Code. It uses Go's standard
 | Strings and comments | Can split long double-quoted arguments and field values at spaces using `+`. Leaves raw string contents intact and does not wrap comment text. |
 
 [See examples](#formatting) · [Set up VS Code](#vs-code) ·
-[Run the CLI](#usage) · [Exclude files](#ignore-files-and-folders)
+[Run the CLI](#usage) · [Configure a project](#project-configuration) ·
+[Exclude files](#ignore-files-and-folders)
 
 ## VS Code
 
@@ -63,6 +65,37 @@ changed file atomically. Directory scans skip hidden files, ignored paths,
 `vendor`, `node_modules`, and `target`. Up to four workers format files in
 parallel, with output kept in traversal order.
 
+## Project configuration
+
+From your project root, run
+
+```sh
+opinionated-go-formatter init
+```
+
+In VS Code, run **Opinionated Go Formatter: Initialize Configuration** from
+the Command Palette. Both commands create `ogfmt.json` and leave any existing
+file untouched.
+
+```json
+{
+  "maxWidth": 80,
+  "indentSize": 4,
+  "ignore": []
+}
+```
+
+- `maxWidth` accepts a positive integer. The default is 80 columns.
+- `indentSize` accepts 2 or 4 spaces per level. The initializer chooses 4.
+  Without an explicit setting, the formatter keeps Go tabs and counts them
+  at four-column stops.
+- `ignore` lists paths to skip. An empty array adds no exclusions.
+
+The CLI and VS Code read these settings on the next format. A nested
+`ogfmt.json` inherits omitted settings and adds its own ignore patterns.
+For example, `{"maxWidth": 100, "indentSize": 2}` wraps at 100 columns
+and indents with two spaces.
+
 ## Ignore files and folders
 
 Create `ogfmt.json` in your project root. For example, this skips the
@@ -89,7 +122,7 @@ stdin is returned unchanged.
 
 ## Formatting
 
-The 80-column target is a soft limit. Comments, raw strings, and expressions
+The configured width is a soft limit. Comments, raw strings, and expressions
 without a safe place to break can exceed it. Running `gofmt` afterward can
 undo some of these formatting choices.
 

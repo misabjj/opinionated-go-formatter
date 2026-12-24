@@ -9,7 +9,10 @@ func checkFormatting(test *testing.T, input, want string) {
 	test.Helper()
 
 	for _, src := range []string{input, want} {
-		got, err := formatGo([]byte(src), "blank")
+		options := formatOptions{
+			maxWidth: defaultMaxWidth,
+		}
+		got, err := options.formatGo([]byte(src), "blank")
 
 		if err != nil {
 			test.Fatal(err)

@@ -15,6 +15,51 @@ import (
 )
 
 const configName = "ogfmt.json"
+const defaultMaxWidth = 80
+const defaultTabWidth = 4
+
+type formatOptions struct {
+	maxWidth   int
+	indentSize int // Zero preserves Go's tab indentation.
+}
+
+type projectRules struct {
+	ignoreRules
+	options formatOptions
+}
+
+func initConfig() error {
+	file, err := os.OpenFile(
+		configName,
+		os.O_CREATE|os.O_EXCL|os.O_WRONLY,
+		0644,
+	)
+
+	if errors.Is(err, os.ErrExist) {
+		return fmt.Errorf("%s already exists", configName)
+	}
+
+	if err != nil {
+		return err
+	}
+
+	_, err = fmt.Fprintf(file, `{
+  "maxWidth": %d,
+  "indentSize": %d,
+  "ignore": []
+}
+`, defaultMaxWidth, defaultTabWidth)
+
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+
+	if err != nil {
+		os.Remove(configName)
+	}
+
+	return err
+}
 
 type ruleSet struct {
 	base  string
@@ -43,7 +88,7 @@ func (rules ignoreRules) matches(path string, directory bool) bool {
 	return false
 }
 
-func (rules ignoreRules) withConfig(dir string) (ignoreRules, error) {
+func (rules projectRules) withConfig(dir string) (projectRules, error) {
 	path := filepath.Join(dir, configName)
 	data, err := os.ReadFile(path)
 
@@ -52,32 +97,52 @@ func (rules ignoreRules) withConfig(dir string) (ignoreRules, error) {
 	}
 
 	if err != nil {
-		return nil, err
+		return rules, err
 	}
 
 	config := &struct {
-		Ignore []string `json:"ignore"`
+		MaxWidth   *int            `json:"maxWidth"`
+		IndentSize json.RawMessage `json:"indentSize"`
+		Ignore     []string        `json:"ignore"`
 	}{
-		Ignore: []string{},
+		MaxWidth: &rules.options.maxWidth,
+		Ignore:   []string{},
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 
 	if err := decoder.Decode(&config); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return rules, fmt.Errorf("%s: %w", path, err)
 	}
 
 	if config == nil || decoder.Decode(new(any)) != io.EOF {
-		return nil, fmt.Errorf("%s: expected one JSON object", path)
+		return rules, fmt.Errorf("%s: expected one JSON object", path)
+	}
+
+	if config.MaxWidth == nil || *config.MaxWidth < 1 {
+		return rules,
+			fmt.Errorf("%s: maxWidth must be a positive integer", path)
+	}
+
+	if config.IndentSize != nil {
+		var spaces int
+
+		err := json.Unmarshal(config.IndentSize, &spaces)
+
+		if err != nil || (spaces != 2 && spaces != 4) {
+			return rules, fmt.Errorf("%s: indentSize must be 2 or 4", path)
+		}
+
+		rules.options.indentSize = spaces
 	}
 
 	if config.Ignore == nil {
-		return nil, fmt.Errorf("%s: ignore must be an array", path)
+		return rules, fmt.Errorf("%s: ignore must be an array", path)
 	}
 
 	for _, pattern := range config.Ignore {
 		if strings.TrimSpace(pattern) == "" {
-			return nil, fmt.Errorf("%s: empty ignore pattern", path)
+			return rules, fmt.Errorf("%s: empty ignore pattern", path)
 		}
 	}
 
@@ -87,16 +152,20 @@ func (rules ignoreRules) withConfig(dir string) (ignoreRules, error) {
 
 	patterns := ignore.CompileIgnoreLines(config.Ignore...)
 
-	return append(rules, ruleSet{dir, patterns}), nil
+	rules.ignoreRules = append(rules.ignoreRules, ruleSet{dir, patterns})
+
+	return rules, nil
 }
 
 // Find the repository boundary, then apply configs from the top down.
 // An ignored directory can contain its own unreadable or invalid config.
-func rulesForTarget(path string, directory bool) (ignoreRules, bool, error) {
+func rulesForTarget(path string, directory bool) (projectRules, bool, error) {
+	var rules projectRules
+	rules.options.maxWidth = defaultMaxWidth
 	absolute, err := filepath.Abs(path)
 
 	if err != nil {
-		return nil, false, err
+		return rules, false, err
 	}
 
 	dir := absolute
@@ -117,23 +186,21 @@ func rulesForTarget(path string, directory bool) (ignoreRules, bool, error) {
 		}
 
 		if !errors.Is(err, os.ErrNotExist) {
-			return nil, false, err
+			return rules, false, err
 		}
 
 		dir = parent
 	}
 
-	var rules ignoreRules
-
 	for _, ancestor := range slices.Backward(ancestors) {
 		if rules.matches(ancestor, true) {
-			return nil, true, nil
+			return rules, true, nil
 		}
 
 		rules, err = rules.withConfig(ancestor)
 
 		if err != nil {
-			return nil, false, err
+			return rules, false, err
 		}
 	}
 

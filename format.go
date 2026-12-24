@@ -7,6 +7,7 @@ import (
 	"go/parser"
 	"go/token"
 	"slices"
+	"strings"
 )
 
 func parse(src []byte) (*token.File, *ast.File, error) {
@@ -25,18 +26,21 @@ func parse(src []byte) (*token.File, *ast.File, error) {
 	return set.File(file.Pos()), file, nil
 }
 
-func formatGo(src []byte, gap string) ([]byte, error) {
+func (options formatOptions) formatGo(src []byte, gap string) ([]byte, error) {
 	pos, file, err := parse(src)
 
 	if err != nil {
-		return formatFragment(src, gap)
+		return options.formatFragment(src, gap)
 	}
 
-	return formatExpanded(expand(src, pos, file), gap, sourceFrame{})
+	return options.formatExpanded(expand(src, pos, file), gap, sourceFrame{})
 }
 
 // Wrap editor selections in a temporary file for parsing.
-func formatFragment(src []byte, gap string) ([]byte, error) {
+func (options formatOptions) formatFragment(
+	src []byte,
+	gap string,
+) ([]byte, error) {
 	fragment, err := format.Source(src)
 
 	if err != nil {
@@ -56,7 +60,7 @@ func formatFragment(src []byte, gap string) ([]byte, error) {
 
 		expanded := expand(wrapped, positions, file)
 
-		return formatExpanded(wrapper.content(expanded), gap, wrapper)
+		return options.formatExpanded(wrapper.content(expanded), gap, wrapper)
 	}
 
 	return fragment, nil
@@ -249,6 +253,7 @@ func (frame sourceFrame) layout(
 	pos *token.File,
 	file *ast.File,
 	gap string,
+	indentSize int,
 ) []byte {
 	// Use physical lines even when source contains //line directives.
 	line := func(position token.Pos) int {
@@ -347,6 +352,11 @@ func (frame sourceFrame) layout(
 
 	out := make([]byte, 0, len(code))
 	depth, row := 0, 0
+	indent := "\t"
+
+	if indentSize > 0 {
+		indent = strings.Repeat(" ", indentSize)
+	}
 
 	for text := range bytes.SplitAfterSeq(code, []byte("\n")) {
 		row++
@@ -374,8 +384,17 @@ func (frame sourceFrame) layout(
 			}
 
 			if !bytes.HasPrefix(text, []byte("//line ")) {
-				for range depth {
-					out = append(out, '\t')
+				levels := depth
+
+				if indentSize > 0 {
+					for len(text) > 0 && text[0] == '\t' {
+						levels++
+						text = text[1:]
+					}
+				}
+
+				for range levels {
+					out = append(out, indent...)
 				}
 			}
 		}

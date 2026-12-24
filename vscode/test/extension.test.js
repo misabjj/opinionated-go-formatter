@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { formatSource } = require("../extension");
+const { formatSource, initializeConfig } = require("../extension");
 const manifest = require("../package.json");
 const { execFileSync } = require("node:child_process");
 
@@ -25,6 +25,26 @@ function format(source, filename, gap = "blank") {
 test("the packaged CLI and VS Code use the same release", () => {
     const version = execFileSync(binary, ["--version"], { encoding: "utf8" });
     assert.equal(version.trim(), manifest.name + " " + manifest.version);
+});
+
+test("initialize a workspace and apply edits to ogfmt.json on the next format", async (context) => {
+    const folder = workspace(context);
+    const config = await initializeConfig(binary, folder);
+    const file = path.join(folder, "cats.go");
+    const source = "package cats\nfunc send(){\nsave(firstName, lastName, ownerName)\n}";
+    assert.deepEqual(JSON.parse(fs.readFileSync(config, "utf8")), {
+        maxWidth: 80, indentSize: 4, ignore: [],
+    });
+    assert.match(await format(source, file), /\n    save\(firstName, lastName, ownerName\)/);
+    fs.writeFileSync(config, '{"maxWidth":32,"indentSize":2}');
+    await assert.rejects(initializeConfig(binary, folder), /already exists/);
+    const formatted = await format(source, file);
+    assert.match(formatted, /\n  save\(\n    firstName,\n    lastName,\n    ownerName,\n  \)/);
+    assert.equal(await format(formatted, file), formatted);
+    const untitled = await formatSource(
+        binary, source, undefined, "blank", new AbortController().signal, folder,
+    );
+    assert.equal(untitled, formatted);
 });
 
 test("format the live buffer and leave disk untouched", async (context) => {

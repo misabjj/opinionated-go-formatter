@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.0
+
+- Configure `maxWidth` and `indentSize` in `ogfmt.json` for the CLI and VS Code.
+  Existing projects keep tabs and an 80-column target unless configured.
+- Create a starter file with `opinionated-go-formatter init` or the VS Code
+  command **Opinionated Go Formatter: Initialize Configuration**. Both use
+  80 columns and four spaces and protect existing configurations.
+
 ## v0.5.11
 
 - Separate adjacent cases with a blank line even when each case contains
