@@ -1,7 +1,24 @@
 # opinionated-go-formatter
 
-A Go formatter for people who prefer more space around error checks, indented
-switch cases, and one field per line in keyed struct and map literals.
+A Go formatter for the command line and VS Code. It uses Go's standard
+`go/format` package for the basics and adds the rules below.
+
+## What the formatter handles
+
+| Go code | Default formatting |
+| --- | --- |
+| Long lines | Wraps calls, signatures, type parameters, conditions, assignments, return values, and lists at 80 columns where possible. Tabs use four-column stops. |
+| Control flow | Adds a blank line before and after `if`, `for`, `for range`, `switch`, `select`, and standalone blocks when another statement is adjacent. Keeps `else` attached. |
+| Block boundaries | Removes blank lines just inside opening and closing braces of statement blocks and after the opening brace of a composite literal. |
+| Error checks and returns | Adds a blank line before `if err != nil` and `return` when they follow another statement. Error spacing is [configurable](#error-checks). |
+| Switches and selects | Indents `case` and `default` inside switches. Separates clauses in both switches and selects, even for one-line assignments. Adds a blank line before a loop that starts a clause. |
+| Structs and maps | Puts each keyed struct field or map entry on its own line, aligns adjacent values, and adds a trailing comma. Even a single entry expands inside a call. |
+| Anonymous functions | Expands nonempty one-line function literals. Separates callback assignments and calls that take callbacks from nearby statements. |
+| Method chains | Breaks chains of three or more calls after each dot. Two-call chains wrap when too long. Counts calls inside arguments separately. |
+| Strings and comments | Can split long double-quoted arguments and field values at spaces using `+`. Leaves raw string contents intact and does not wrap comment text. |
+
+[See examples](#formatting) · [Set up VS Code](#vs-code) ·
+[Run the CLI](#usage) · [Exclude files](#ignore-files-and-folders)
 
 ## VS Code
 
@@ -72,13 +89,11 @@ stdin is returned unchanged.
 
 ## Formatting
 
-The formatter wraps code at 80 columns, with tab stops every four columns.
-It splits long calls, signatures, expressions, and lists. Two-method chains
-also break after each dot when they exceed the limit. Long double-quoted
-messages can become concatenated constants with the same value.
+The 80-column target is a soft limit. Comments, raw strings, and expressions
+without a safe place to break can exceed it. Running `gofmt` afterward can
+undo some of these formatting choices.
 
-Comments, raw strings, and code without a supported break point can still
-exceed 80 columns.
+### Error checks
 
 Before
 
@@ -116,21 +131,39 @@ func lookup(id int) (*User, error) {
 }
 ```
 
-A blank line separates `if`, `for`, `switch`, `select`, and standalone blocks
-from neighboring statements on either side. An `else` stays with its `if`.
-The first statement or clause stays next to the opening brace.
-Switches and selects have a blank line between clauses, including short
-cases with a single assignment. When a clause starts with a `for` or
-`for range` loop, a blank line separates the label from the loop.
+Use `--error-gap` in the CLI or `opinionatedGoFormatter.errorGap` in VS Code
+for checks that assign `err` in the preceding statement or in the `if` itself.
+Choose `blank` (default) to insert a blank line, `compact` to remove it, or
+`preserve` to keep the existing spacing.
 
-Use `--error-gap blank` (the default), `--error-gap compact`, or
-`--error-gap preserve` to control spacing before error checks. The formatter
-also expands nonempty inline callbacks and indents `case` and `default`
-inside switches. Running `gofmt` afterward can undo some of these choices.
+### Switch cases
 
-Chains of three or more method calls break after each dot. A blank line
-separates the chain from neighboring statements. Calls inside arguments count
-separately, so a short nested expression stays on one line.
+Short cases get the same spacing as longer ones. A leading loop gets a
+blank line above it, while a leading `return` stays next to its label.
+
+```go
+switch node := node.(type) {
+	case *ast.SwitchStmt:
+		body = node.Body
+
+	case *ast.TypeSwitchStmt:
+		body = node.Body
+
+	case *ast.BlockStmt:
+
+		for _, statement := range node.List {
+			inspect(statement)
+		}
+
+	default:
+		return
+}
+```
+
+### Method chains and maps
+
+The outer chain gets a blank line on each side. The nested call
+`session.As(user)` stays on one line. The map expands even with one entry.
 
 ```go
 user := createUser()
@@ -144,6 +177,10 @@ client.
 
 checkDatabase()
 ```
+
+For named types such as `db.Values`, the formatter expands literals when
+every key is an identifier or a string literal. Empty literals such as
+`db.Values{}` stay compact.
 
 ## Development
 

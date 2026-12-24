@@ -4,6 +4,8 @@ Format Go files on save with 80-column wrapping, indented switch cases,
 aligned fields, and a blank line before error checks. The formatter runs
 locally. Each platform package includes its own executable.
 
+[See all formatting rules and examples](https://github.com/misabjj/opinionated-go-formatter#what-the-formatter-handles)
+
 ## Get started
 
 Open a Go file and select **Format Document With…** → **Configure Default
