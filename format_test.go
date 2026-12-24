@@ -432,3 +432,75 @@ func TestClosingBracePreservesSnippetNewline(test *testing.T) {
 	expected := "if ready() {\n\tsave()\n}\n"
 	checkFormatting(test, input, expected)
 }
+
+func TestCompactSwitchClauses(test *testing.T) {
+	input := `package admin
+
+func checkAccess() error {
+	switch environment {
+	case local,
+		testing:
+
+		return nil
+	default:
+
+		return auth.Deny(
+			"The admin panel admits nobody outside local development " +
+				"and tests until the application sets its access " +
+				"rule.",
+		)
+	}
+}
+`
+	expected := `package admin
+
+func checkAccess() error {
+	switch environment {
+		case local,
+			testing:
+			return nil
+		default:
+			return auth.Deny(
+				"The admin panel admits nobody outside local development " +
+					"and tests until the application sets its access " +
+					"rule.",
+			)
+	}
+}
+`
+	checkFormatting(test, input, expected)
+}
+
+func TestCompactSelectClauses(test *testing.T) {
+	input := `package example
+
+func listen() {
+	select {
+	case message := <-messages:
+
+		// Record the message before processing.
+		record(message)
+
+		process(message)
+	default:
+
+		return
+	}
+}
+`
+	expected := `package example
+
+func listen() {
+	select {
+	case message := <-messages:
+		// Record the message before processing.
+		record(message)
+
+		process(message)
+	default:
+		return
+	}
+}
+`
+	checkFormatting(test, input, expected)
+}

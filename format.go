@@ -272,8 +272,10 @@ func (frame sourceFrame) layout(
 				list = node.List
 			case *ast.CaseClause:
 				styles[line(node.Pos())].gap = "compact"
+				styles[line(node.Colon)+1].skipBlank = true
 				list = node.Body
 			case *ast.CommClause:
+				styles[line(node.Colon)+1].skipBlank = true
 				list = node.Body
 		}
 		if body != nil && line(body.Lbrace) < line(body.Rbrace) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.4
+
+- Remove blank lines immediately after `case` and `default` labels in
+  switches and select statements, including multiline labels.
+
 ## v0.5.3
 
 - Remove blank lines before closing braces in statement blocks. Preserve
