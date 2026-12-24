@@ -15,11 +15,26 @@ func TestParallelOrderAndWrite(test *testing.T) {
 	for fileIndex := range 137 {
 		file := filepath.Join(dir, fmt.Sprintf("file%03d.go", fileIndex))
 
-		if err := os.WriteFile(file, []byte(fmt.Sprintf("package example\nvar value%d=%d\n", fileIndex, fileIndex)), 0640); err != nil {
+		if err := os.WriteFile(
+			file,
+			[]byte(
+				fmt.Sprintf(
+					"package example\nvar value%d=%d\n",
+					fileIndex,
+					fileIndex,
+				),
+			),
+			0640,
+		); err != nil {
 			test.Fatal(err)
 		}
 
-		fmt.Fprintf(&expected, "package example\n\nvar value%d = %d\n", fileIndex, fileIndex)
+		fmt.Fprintf(
+			&expected,
+			"package example\n\nvar value%d = %d\n",
+			fileIndex,
+			fileIndex,
+		)
 		fmt.Fprintln(&checks, file)
 	}
 
@@ -54,7 +69,8 @@ func TestParallelFirstError(test *testing.T) {
 		}
 	}
 	status, err := run([]string{"-w", dir}, nil, io.Discard, io.Discard)
-	if status != 2 || err == nil || !bytes.Contains([]byte(err.Error()), []byte("03.go")) {
+	if status != 2 || err == nil ||
+		!bytes.Contains([]byte(err.Error()), []byte("03.go")) {
 		test.Fatalf("expected first error, got %v", err)
 	}
 

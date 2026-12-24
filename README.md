@@ -36,6 +36,14 @@ parallel, with output kept in traversal order.
 
 ## Formatting
 
+The formatter wraps code at 80 columns, with tab stops every four columns.
+It splits long calls, signatures, expressions, and lists. Two-method chains
+also break after each dot when they exceed the limit. Long double-quoted
+messages can become concatenated constants with the same value.
+
+Comments, raw strings, and code without a supported break point can still
+exceed 80 columns.
+
 Before
 
 ```go

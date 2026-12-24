@@ -12,7 +12,8 @@ import (
 func TestCheckWriteAndRepeat(test *testing.T) {
 	dir := test.TempDir()
 	path := filepath.Join(dir, "example.go")
-	src := "package example\n\nfunc process() {\n\tdata, err := read()\n\tif err != nil {\n\t\treturn\n\t}\n}\n"
+	src := "package example\n\nfunc process() {\n\tdata, err := read()\n\tif " +
+		"err != nil {\n\t\treturn\n\t}\n}\n"
 
 	if err := os.WriteFile(path, []byte(src), 0640); err != nil {
 		test.Fatal(err)
@@ -30,7 +31,9 @@ func TestCheckWriteAndRepeat(test *testing.T) {
 			test.Fatal(output.String())
 		}
 
-		if data, err := os.ReadFile(path); err != nil || string(data) != expected {
+		if data, err := os.ReadFile(
+			path,
+		); err != nil || string(data) != expected {
 			test.Fatalf("unexpected file %q %v", data, err)
 		}
 	}
@@ -63,14 +66,21 @@ func TestNeverRewriteInvalidGo(test *testing.T) {
 
 func TestStdin(test *testing.T) {
 	var buf bytes.Buffer
-	status, err := run(nil, strings.NewReader("package example\nvar  count=1"), &buf, io.Discard)
-	if err != nil || status != 0 || buf.String() != "package example\n\nvar count = 1\n" {
+	status, err := run(
+		nil,
+		strings.NewReader("package example\nvar  count=1"),
+		&buf,
+		io.Discard,
+	)
+	if err != nil || status != 0 ||
+		buf.String() != "package example\n\nvar count = 1\n" {
 		test.Fatalf("status %d %v %q", status, err, buf.String())
 	}
 }
 
 func TestChainedStatementOnStdin(test *testing.T) {
 	input := "client.Resource().Store(Values{\"name\": \"Miso\"}).AssertOK()\n"
-	expected := "client.\n\tResource().\n\tStore(Values{\n\t\t\"name\": \"Miso\",\n\t}).\n\tAssertOK()\n"
+	expected := "client.\n\tResource().\n\tStore(Values{\n\t\t\"name\": " +
+		"\"Miso\",\n\t}).\n\tAssertOK()\n"
 	checkFormatting(test, input, expected)
 }

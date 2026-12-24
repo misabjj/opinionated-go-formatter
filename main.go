@@ -32,15 +32,28 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 	flags.SetOutput(stderr)
 
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: opinionated-go-formatter [options] [file.go | directory ...]\nReads stdin without paths. Writes to stdout by default.")
+		fmt.Fprintln(
+			stderr,
+			"Usage: opinionated-go-formatter [options] [file.go | directory "+
+				"...]\nReads stdin without paths. Writes to stdout by "+
+				"default.",
+		)
 		flags.PrintDefaults()
 	}
 
 	var write bool
 	flags.BoolVar(&write, "w", false, "replace changed files atomically")
 	flags.BoolVar(&write, "write", false, "alias for -w")
-	check := flags.Bool("check", false, "list changed paths and exit 1 if formatting differs")
-	gap := flags.String("error-gap", "blank", "spacing before error checks: blank, compact or preserve")
+	check := flags.Bool(
+		"check",
+		false,
+		"list changed paths and exit 1 if formatting differs",
+	)
+	gap := flags.String(
+		"error-gap",
+		"blank",
+		"spacing before error checks: blank, compact or preserve",
+	)
 	version := flags.Bool("version", false, "print version")
 
 	if err := flags.Parse(args); err != nil {
@@ -52,7 +65,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 	}
 
 	if *version {
-		fmt.Fprintln(out, "opinionated-go-formatter 0.2.1")
+		fmt.Fprintln(out, "opinionated-go-formatter 0.3.0")
 
 		return 0, nil
 	}
@@ -139,7 +152,8 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 			case info.Mode().IsRegular() && filepath.Ext(root) == ".go":
 				err = visit(root)
 			default:
-				return 2, fmt.Errorf("expected a Go file or directory: %s", root)
+				return 2,
+					fmt.Errorf("expected a Go file or directory: %s", root)
 		}
 		if err == nil {
 			err = flush()
@@ -155,7 +169,11 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 
 // Workers read and format independently. Only the caller writes results so
 // stdout, diagnostics, and -w stay in the original traversal order.
-func formatBatch(paths []string, gap string, emit func(string, []byte, []byte) error) error {
+func formatBatch(
+	paths []string,
+	gap string,
+	emit func(string, []byte, []byte) error,
+) error {
 	if len(paths) == 0 {
 		return nil
 	}
@@ -179,7 +197,11 @@ func formatBatch(paths []string, gap string, emit func(string, []byte, []byte) e
 			if result.err == nil {
 				result.code, result.err = formatGo(result.src, gap)
 				if result.err != nil {
-					result.err = fmt.Errorf("%s: %w", paths[fileIndex], result.err)
+					result.err = fmt.Errorf(
+						"%s: %w",
+						paths[fileIndex],
+						result.err,
+					)
 				}
 			}
 		}
@@ -235,12 +257,16 @@ func walk(dir string, rules []ruleSet, visit func(string) error) error {
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		if strings.HasPrefix(name, ".") || name == "target" || name == "node_modules" || name == "vendor" || entry.Type()&os.ModeSymlink != 0 {
+		if strings.HasPrefix(name, ".") || name == "target" ||
+			name == "node_modules" ||
+			name == "vendor" ||
+			entry.Type()&os.ModeSymlink != 0 {
 			continue
 		}
 
 		path := filepath.Join(dir, name)
-		if !entry.IsDir() && (!entry.Type().IsRegular() || filepath.Ext(name) != ".go") {
+		if !entry.IsDir() &&
+			(!entry.Type().IsRegular() || filepath.Ext(name) != ".go") {
 			continue
 		}
 

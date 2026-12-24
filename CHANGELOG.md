@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.0
+
+- Wrap Go files and snippets at 80 columns with four-column tab stops.
+- Split long double-quoted messages at spaces, preserving their value.
+
 ## v0.2.1
 
 - Separate wrapped call chains from neighboring statements with one blank line, including in snippets. Adjacent chains share a single blank line.

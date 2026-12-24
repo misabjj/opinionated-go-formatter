@@ -18,7 +18,9 @@ func checkFormatting(test *testing.T, input, want string) {
 }
 
 func TestLeaveCommentsAndRawStringsAlone(test *testing.T) {
-	input := "package example\n\nfunc process() {\n\tmessage := `err := read()\n\nif err != nil {}`\n\terr := read(message)\n\t// Handle failure.\n\tif err != nil {\n\t\treturn\n\t}\n}\n"
+	input := "package example\n\nfunc process() {\n\tmessage := `err := " +
+		"read()\n\nif err != nil {}`\n\terr := read(message)\n\t// Handle " +
+		"failure.\n\tif err != nil {\n\t\treturn\n\t}\n}\n"
 	expected := input
 	checkFormatting(test, input, expected)
 }
@@ -40,7 +42,11 @@ func registerUser(ctx context.Context, data signUp, password string) (*models.Us
 `
 	expected := `package admin
 
-func registerUser(ctx context.Context, data signUp, password string) (*models.User, error) {
+func registerUser(
+	ctx context.Context,
+	data signUp,
+	password string,
+) (*models.User, error) {
 	if err := viewPanel()(ctx, nil); err != nil {
 		return nil, err
 	}
@@ -64,8 +70,14 @@ func registerUser(ctx context.Context, data signUp, password string) (*models.Us
 }
 
 func TestIndentSwitchCasesAndPreserveRawStrings(test *testing.T) {
-	input := "package example\n\nfunc classify(value any) {\n\tswitch value.(type) {\n\tcase int:\n\t\tswitch value {\n\t\tcase 1:\n\t\t\tprintln(`first\ncase 2:\nlast`)\n\n\t\tdefault:\n\t\t\treturn\n\t\t}\n\tdefault:\n\t\treturn\n\t}\n}\n"
-	expected := "package example\n\nfunc classify(value any) {\n\tswitch value.(type) {\n\t\tcase int:\n\t\t\tswitch value {\n\t\t\t\tcase 1:\n\t\t\t\t\tprintln(`first\ncase 2:\nlast`)\n\t\t\t\tdefault:\n\t\t\t\t\treturn\n\t\t\t}\n\t\tdefault:\n\t\t\treturn\n\t}\n}\n"
+	input := "package example\n\nfunc classify(value any) {\n\tswitch " +
+		"value.(type) {\n\tcase int:\n\t\tswitch value {\n\t\tcase " +
+		"1:\n\t\t\tprintln(`first\ncase " +
+		"2:\nlast`)\n\n\t\tdefault:\n\t\t\treturn\n\t\t}\n\tdefault:\n\t\treturn\n\t}\n}\n"
+	expected := "package example\n\nfunc classify(value any) {\n\tswitch " +
+		"value.(type) {\n\t\tcase int:\n\t\t\tswitch value {\n\t\t\t\tcase " +
+		"1:\n\t\t\t\t\tprintln(`first\ncase " +
+		"2:\nlast`)\n\t\t\t\tdefault:\n\t\t\t\t\treturn\n\t\t\t}\n\t\tdefault:\n\t\t\treturn\n\t}\n}\n"
 	checkFormatting(test, input, expected)
 }
 
@@ -182,7 +194,9 @@ func checkCats() {
 }
 
 func TestAdjacentChainsShareOneBlankLine(test *testing.T) {
-	input := "user := create()\nclient.As(user).Get(path).AssertOK()\nrecords := store.Query().Filter(active).All()\ncheck(records)\n"
+	input := "user := " +
+		"create()\nclient.As(user).Get(path).AssertOK()\nrecords := " +
+		"store.Query().Filter(active).All()\ncheck(records)\n"
 	expected := `user := create()
 
 client.
