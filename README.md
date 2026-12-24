@@ -3,6 +3,10 @@
 `ogofmt` is a Go formatter for the command line and VS Code. It uses Go's standard
 `go/format` package for the basics and adds the rules below.
 
+[Install the VS Code extension][marketplace] · [Install the CLI](#cli-installation)
+
+[marketplace]: https://marketplace.visualstudio.com/items?itemName=misabjj.opinionated-go-formatter
+
 ## What the formatter handles
 
 | Go code | Default formatting |
@@ -24,15 +28,18 @@
 
 ## VS Code
 
-Download the package for your platform from
-[GitHub Releases](https://github.com/misabjj/opinionated-go-formatter/releases/latest).
-For Apple silicon, choose `darwin-arm64`. In VS Code, run
-**Extensions: Install from VSIX…**, open a Go file and select
+Install **Opinionated Go Formatter** from the [VS Code Marketplace][marketplace].
+Open a Go file and select
 **Format Document With…** → **Configure Default Formatter…** →
 **Opinionated Go Formatter**.
 
-Each package includes the formatter. See the [extension guide](vscode/README.md)
+The extension includes the formatter. See the [extension guide](vscode/README.md)
 for format on save and workspace settings.
+
+For manual installation, download the VSIX for your platform from
+[GitHub Releases](https://github.com/misabjj/opinionated-go-formatter/releases/latest)
+and run **Extensions: Install from VSIX…** in VS Code. For Apple silicon,
+choose `darwin-arm64`.
 
 ## CLI installation
 
