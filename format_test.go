@@ -734,3 +734,37 @@ func choose(kind string) {
 		expected,
 	)
 }
+
+func TestSeparateStatementBlocksFromNeighbors(test *testing.T) {
+	blocks := []string{
+		"if ready() {\n\tsend()\n}",
+		"if ready() {\n\tsend()\n} else {\n\tretry()\n}",
+		"for running() {\n\tstep()\n}",
+		"for _, item := range items {\n\tsave(item)\n}",
+		"switch kind {\n\tcase active:\n\t\tsend()\n}",
+		"switch value.(type) {\n\tcase int:\n\t\tcount()\n}",
+		"select {\ncase <-done:\n\tstop()\n}",
+		"{\n\twork()\n}",
+	}
+
+	for _, block := range blocks {
+		input := "prepare()\n" + block + "\nfinish()\n"
+		expected := "prepare()\n\n" + block + "\n\nfinish()\n"
+		checkFormatting(test, input, expected)
+	}
+}
+
+func TestBlockSpacingIgnoresLiteralBraces(test *testing.T) {
+	source := `package example
+
+func register() {
+	dog := Dog{
+		Name: "Miso",
+	}
+	save(dog)
+	println("}")
+	finish()
+}
+`
+	checkFormatting(test, source, source)
+}

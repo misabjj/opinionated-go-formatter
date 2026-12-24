@@ -143,6 +143,7 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 
 					prev = element.End()
 				}
+
 				tail := src[pos.Offset(prev):pos.Offset(node.Rbrace)]
 
 				if !bytes.ContainsAny(tail, "/\n") {
@@ -175,6 +176,7 @@ func applyInsertions(src []byte, edits []insertion) []byte {
 		buf.WriteString(edit.text)
 		start = edit.offset
 	}
+
 	buf.Write(src[start:])
 
 	return buf.Bytes()
@@ -189,6 +191,7 @@ func calledSelector(call *ast.CallExpr) *ast.SelectorExpr {
 		case *ast.IndexListExpr:
 			function = indexed.X
 	}
+
 	selector, _ := function.(*ast.SelectorExpr)
 
 	return selector
@@ -322,6 +325,7 @@ func (frame sourceFrame) layout(
 			}
 		}
 	}
+
 	out := make([]byte, 0, len(code))
 	depth, row := 0, 0
 
@@ -398,6 +402,13 @@ func needsSeparation(stmt ast.Stmt, positions *token.File) bool {
 	var values []ast.Expr
 
 	switch statement := stmt.(type) {
+		case *ast.LabeledStmt:
+			return needsSeparation(statement.Stmt, positions)
+
+		case *ast.BlockStmt, *ast.IfStmt, *ast.ForStmt, *ast.RangeStmt,
+			*ast.SwitchStmt, *ast.TypeSwitchStmt, *ast.SelectStmt:
+			return true
+
 		case *ast.AssignStmt:
 			values = statement.Rhs
 
@@ -455,29 +466,37 @@ func spacing(prev, next ast.Stmt, gap string, positions *token.File) string {
 
 			return "blank"
 
-		case *ast.ReturnStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt,
-			*ast.ForStmt, *ast.RangeStmt, *ast.CommClause:
+		case *ast.ReturnStmt, *ast.CommClause:
 			return "blank"
 	}
 
-	_, guard := prev.(*ast.IfStmt)
-
-	if guard || needsSeparation(prev, positions) ||
-		needsSeparation(next, positions) {
+	if needsSeparation(prev, positions) {
 		return "blank"
 	}
 
+	if gap != "blank" && isErrorCheck(prev, next) {
+		return gap
+	}
+
+	if needsSeparation(next, positions) {
+		return "blank"
+	}
+
+	return ""
+}
+
+func isErrorCheck(prev, next ast.Stmt) bool {
 	check, ok := next.(*ast.IfStmt)
 
 	if !ok {
-		return ""
+		return false
 	}
 
 	cond, ok := check.Cond.(*ast.BinaryExpr)
 
 	if !ok || cond.Op != token.NEQ || !named(cond.X, "err") ||
 		!named(cond.Y, "nil") {
-		return "blank"
+		return false
 	}
 
 	if check.Init != nil {
@@ -487,12 +506,12 @@ func spacing(prev, next ast.Stmt, gap string, positions *token.File) string {
 	if assign, ok := prev.(*ast.AssignStmt); ok {
 		for _, target := range assign.Lhs {
 			if named(target, "err") {
-				return gap
+				return true
 			}
 		}
 	}
 
-	return "blank"
+	return false
 }
 
 func named(expr ast.Expr, name string) bool {

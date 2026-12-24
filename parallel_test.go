@@ -72,6 +72,7 @@ func TestParallelFirstError(test *testing.T) {
 			test.Fatal(err)
 		}
 	}
+
 	status, err := run([]string{"-w", dir}, nil, io.Discard, io.Discard)
 
 	if status != 2 || err == nil ||

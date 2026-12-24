@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.9
+
+- Separate control-flow blocks from neighboring statements on both sides.
+  Keep `else` attached to its `if` and preserve spacing around data literals.
+
 ## v0.5.8
 
 - Keep adjacent switch cases together when each contains one single-line
