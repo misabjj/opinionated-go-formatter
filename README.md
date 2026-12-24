@@ -163,14 +163,18 @@ run `npm run package -- linux-x64`, substituting the desired VS Code target.
 ### Publish a version
 
 Keep the versions in `main.go`, `vscode/package.json` and the lockfile in sync.
-Run `npm run package:all` in `vscode/` on macOS or Linux to preserve Unix
-executable permissions. Test the packages before publishing.
+Publish a stable GitHub release with a matching tag such as `v0.5.2`.
+The [release workflow](.github/workflows/publish.yml) tests the CLI and
+extension, builds nine VSIX packages and submits them to the Marketplace.
+Re-running the workflow skips packages that were already published.
 
-To publish the built packages, sign in as the Marketplace publisher named
-in `package.json` using the
-[VS Code publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
-Then run `npm run publish:marketplace` from `vscode/`. The command submits all
-nine platform packages for the current version.
+Use **Actions → Publish VS Code extension → Run workflow** to test the build
+without publishing. Drafts and pre-releases are excluded from publication.
+
+The Marketplace [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#_publish-with-github-actions-and-trusted-publishing)
+policy binds `misabjj/opinionated-go-formatter`, workflow `publish.yml` and
+GitHub environment `marketplace`. Only the publishing job requests an OIDC
+token. The environment accepts release tags matching `v*`.
 
 ## License
 
