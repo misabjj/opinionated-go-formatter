@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.0
+
+- Add a VS Code extension with a bundled formatter for macOS, Linux and Windows.
+- Support format on save, project exclusions, error spacing and JSON completion.
+
 ## v0.4.0
 
 - Read project exclusions from `ogfmt.json` for directories and explicit paths.

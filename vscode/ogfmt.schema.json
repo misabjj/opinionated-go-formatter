@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Opinionated Go Formatter",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ignore": {
+      "type": "array",
+      "description": "Patterns to skip relative to this config. Start with / to anchor a path here.",
+      "items": { "type": "string", "pattern": "\\S" },
+      "examples": [["/database/migrations/", "generated/", "*.pb.go"]]
+    }
+  }
+}

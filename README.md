@@ -3,7 +3,19 @@
 A Go formatter for people who prefer more space around error checks, indented
 switch cases, and one field per line in keyed struct and map literals.
 
-## Install
+## VS Code
+
+Download the package for your platform from
+[GitHub Releases](https://github.com/misabjj/opinionated-go-formatter/releases/latest).
+For Apple silicon, choose `darwin-arm64`. In VS Code, run
+**Extensions: Install from VSIX…**, open a Go file and select
+**Format Document With…** → **Configure Default Formatter…** →
+**Opinionated Go Formatter**.
+
+Each package includes the formatter. See the [extension guide](vscode/README.md)
+for format on save and workspace settings.
+
+## CLI installation
 
 Build with Go 1.27 or newer. The resulting binary uses the Go standard library
 and runs without an external `gofmt` command.
@@ -133,6 +145,32 @@ go test -race ./...
 go vet ./...
 go build .
 ```
+
+### Build the extension
+
+Use Node.js 22+ and Go 1.27+. From the repository root, run
+
+```sh
+cd vscode
+npm ci --ignore-scripts
+npm test
+npm run package
+```
+
+Install the resulting file from `vscode/dist`. To target a specific platform,
+run `npm run package -- linux-x64`, substituting the desired VS Code target.
+
+### Publish a version
+
+Keep the versions in `main.go`, `vscode/package.json` and the lockfile in sync.
+Run `npm run package:all` in `vscode/` on macOS or Linux to preserve Unix
+executable permissions. Test the packages before publishing.
+
+To publish the built packages, sign in as the Marketplace publisher named
+in `package.json` using the
+[VS Code publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
+Then run `npm run publish:marketplace` from `vscode/`. The command submits all
+nine platform packages for the current version.
 
 ## License
 
