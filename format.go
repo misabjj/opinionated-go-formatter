@@ -89,18 +89,22 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 				// Follow receivers from the outermost call inward
 				// so calls inside arguments form independent chains.
 				chain = chain[:0]
+
 				for call := node; call != nil; {
 					selector := calledSelector(call)
+
 					if selector == nil {
 						break
 					}
 
 					chain = append(chain, selector)
 					call, _ = selector.X.(*ast.CallExpr)
+
 					if call != nil {
 						chained[call] = true
 					}
 				}
+
 				if len(chain) < chainLengthForWrapping {
 					continue
 				}
@@ -108,25 +112,31 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 				for _, selector := range chain {
 					start := pos.Offset(selector.X.End())
 					between := src[start:pos.Offset(selector.Sel.Pos())]
+
 					if !bytes.ContainsAny(between, "/\n") {
 						add(selector.Sel.Pos(), "\n")
 					}
 				}
+
 			case *ast.FuncLit:
 				body := node.Body
+
 				if len(body.List) > 0 &&
 					pos.Line(body.Lbrace) == pos.Line(body.Rbrace) {
 					add(body.Lbrace+1, "\n")
 					add(body.Rbrace, "\n")
 				}
+
 			case *ast.CompositeLit:
 				if !expandable(node) {
 					continue
 				}
 
 				prev := node.Lbrace + 1
+
 				for _, element := range node.Elts {
 					between := src[pos.Offset(prev):pos.Offset(element.Pos())]
+
 					if !bytes.ContainsAny(between, "/\n") {
 						add(element.Pos(), "\n")
 					}
@@ -134,6 +144,7 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 					prev = element.End()
 				}
 				tail := src[pos.Offset(prev):pos.Offset(node.Rbrace)]
+
 				if !bytes.ContainsAny(tail, "/\n") {
 					if !bytes.Contains(tail, []byte(",")) {
 						add(node.Rbrace, ",\n")
@@ -158,6 +169,7 @@ func applyInsertions(src []byte, edits []insertion) []byte {
 
 	var buf bytes.Buffer
 	start := 0
+
 	for _, edit := range edits {
 		buf.Write(src[start:edit.offset])
 		buf.WriteString(edit.text)
@@ -174,6 +186,7 @@ func calledSelector(call *ast.CallExpr) *ast.SelectorExpr {
 	switch indexed := function.(type) {
 		case *ast.IndexExpr:
 			function = indexed.X
+
 		case *ast.IndexListExpr:
 			function = indexed.X
 	}
@@ -190,6 +203,7 @@ func expandable(lit *ast.CompositeLit) bool {
 	switch lit.Type.(type) {
 		case *ast.MapType:
 			return true
+
 		case *ast.Ident,
 			*ast.SelectorExpr,
 			*ast.IndexExpr,
@@ -197,6 +211,7 @@ func expandable(lit *ast.CompositeLit) bool {
 			*ast.StructType:
 			for _, element := range lit.Elts {
 				field, ok := element.(*ast.KeyValueExpr)
+
 				if !ok {
 					return false
 				}
@@ -206,6 +221,7 @@ func expandable(lit *ast.CompositeLit) bool {
 				}
 
 				key, ok := field.Key.(*ast.BasicLit)
+
 				if !ok || key.Kind != token.STRING {
 					return false
 				}
@@ -239,6 +255,7 @@ func (frame sourceFrame) layout(
 
 	protect := func(node ast.Node) {
 		start, end := line(node.Pos())+1, line(node.End())
+
 		for lineNumber := start; lineNumber <= end; lineNumber++ {
 			styles[lineNumber].verbatim = true
 		}
@@ -249,6 +266,7 @@ func (frame sourceFrame) layout(
 			protect(comment)
 		}
 	}
+
 	for node := range ast.Preorder(file) {
 		var list []ast.Stmt
 		var body *ast.BlockStmt
@@ -258,17 +276,22 @@ func (frame sourceFrame) layout(
 				if node.Kind == token.STRING {
 					protect(node)
 				}
+
 			case *ast.SwitchStmt:
 				body = node.Body
+
 			case *ast.TypeSwitchStmt:
 				body = node.Body
+
 			case *ast.CompositeLit:
 				if open := line(node.Lbrace); open < line(node.Rbrace) {
 					styles[open+1].skipBlank = true
 				}
+
 			case *ast.BlockStmt:
 				// Leave the boundaries of a wrapped editor selection intact.
 				open, close := line(node.Lbrace), line(node.Rbrace)
+
 				if open < close &&
 					pos.Offset(node.Lbrace) >= len(frame.prefix) {
 					styles[open+1].skipBlank = true
@@ -276,14 +299,16 @@ func (frame sourceFrame) layout(
 				}
 
 				list = node.List
+
 			case *ast.CaseClause:
-				styles[line(node.Pos())].gap = "compact"
 				styles[line(node.Colon)+1].skipBlank = true
 				list = node.Body
+
 			case *ast.CommClause:
 				styles[line(node.Colon)+1].skipBlank = true
 				list = node.Body
 		}
+
 		if body != nil && line(body.Lbrace) < line(body.Rbrace) {
 			styles[line(body.Lbrace)+1].indentChange++
 			styles[line(body.Rbrace)].indentChange--
@@ -292,6 +317,7 @@ func (frame sourceFrame) layout(
 		for statementIndex := 1; statementIndex < len(list); statementIndex++ {
 			prev, next := list[statementIndex-1], list[statementIndex]
 			between := code[pos.Offset(prev.End()):pos.Offset(next.Pos())]
+
 			if line(prev.End()) < line(next.Pos()) &&
 				len(bytes.TrimSpace(between)) == 0 {
 				styles[line(next.Pos())].gap = spacing(prev, next, gap, pos)
@@ -300,20 +326,24 @@ func (frame sourceFrame) layout(
 	}
 	out := make([]byte, 0, len(code))
 	depth, row := 0, 0
+
 	for text := range bytes.SplitAfterSeq(code, []byte("\n")) {
 		row++
+
 		if len(text) == 0 {
 			break
 		}
 
 		style := styles[row]
 		depth += style.indentChange
+
 		if style.skipBlank && !style.verbatim && text[0] == '\n' {
 			continue
 		}
 
 		if !style.verbatim && text[0] != '\n' {
 			blank := bytes.HasSuffix(out, []byte("\n\n"))
+
 			if style.gap == "blank" && !blank {
 				out = append(out, '\n')
 			}
@@ -337,13 +367,16 @@ func (frame sourceFrame) layout(
 
 func wrappedChain(expression ast.Expr, positions *token.File) bool {
 	split := false
+
 	for count := 1; count <= chainLengthForWrapping; count++ {
 		call, ok := expression.(*ast.CallExpr)
+
 		if !ok {
 			return false
 		}
 
 		selector := calledSelector(call)
+
 		if selector == nil {
 			return false
 		}
@@ -369,11 +402,13 @@ func needsSeparation(stmt ast.Stmt, positions *token.File) bool {
 	switch statement := stmt.(type) {
 		case *ast.AssignStmt:
 			values = statement.Rhs
+
 			for _, value := range values {
 				if wrappedChain(value, positions) {
 					return true
 				}
 			}
+
 		case *ast.ExprStmt:
 			if wrappedChain(statement.X, positions) {
 				return true
@@ -383,6 +418,7 @@ func needsSeparation(stmt ast.Stmt, positions *token.File) bool {
 				values = call.Args
 			}
 	}
+
 	for _, value := range values {
 		if _, ok := value.(*ast.FuncLit); ok {
 			return true
@@ -394,25 +430,29 @@ func needsSeparation(stmt ast.Stmt, positions *token.File) bool {
 
 func spacing(prev, next ast.Stmt, gap string, positions *token.File) string {
 	switch next.(type) {
-		case *ast.ReturnStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt:
+		case *ast.ReturnStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt,
+			*ast.ForStmt, *ast.RangeStmt, *ast.CaseClause, *ast.CommClause:
 			return "blank"
 	}
 
 	_, guard := prev.(*ast.IfStmt)
+
 	if guard || needsSeparation(prev, positions) ||
 		needsSeparation(next, positions) {
 		return "blank"
 	}
 
 	check, ok := next.(*ast.IfStmt)
+
 	if !ok {
 		return ""
 	}
 
 	cond, ok := check.Cond.(*ast.BinaryExpr)
+
 	if !ok || cond.Op != token.NEQ || !named(cond.X, "err") ||
 		!named(cond.Y, "nil") {
-		return ""
+		return "blank"
 	}
 
 	if check.Init != nil {
@@ -427,7 +467,7 @@ func spacing(prev, next ast.Stmt, gap string, positions *token.File) string {
 		}
 	}
 
-	return ""
+	return "blank"
 }
 
 func named(expr ast.Expr, name string) bool {

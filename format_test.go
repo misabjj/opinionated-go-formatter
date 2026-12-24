@@ -7,6 +7,7 @@ import (
 
 func checkFormatting(test *testing.T, input, want string) {
 	test.Helper()
+
 	for _, src := range []string{input, want} {
 		got, err := formatGo([]byte(src), "blank")
 
@@ -80,7 +81,7 @@ func TestIndentSwitchCasesAndPreserveRawStrings(test *testing.T) {
 	expected := "package example\n\nfunc classify(value any) {\n\tswitch " +
 		"value.(type) {\n\t\tcase int:\n\t\t\tswitch value {\n\t\t\t\tcase " +
 		"1:\n\t\t\t\t\tprintln(`first\ncase " +
-		"2:\nlast`)\n\t\t\t\tdefault:\n\t\t\t\t\treturn\n\t\t\t}\n\t\tdefault:\n\t\t\treturn\n\t}\n}\n"
+		"2:\nlast`)\n\n\t\t\t\tdefault:\n\t\t\t\t\treturn\n\t\t\t}\n\n\t\tdefault:\n\t\t\treturn\n\t}\n}\n"
 	checkFormatting(test, input, expected)
 }
 
@@ -462,6 +463,7 @@ func checkAccess() error {
 		case local,
 			testing:
 			return nil
+
 		default:
 			return auth.Deny(
 				"The admin panel admits nobody outside local development " +
@@ -500,6 +502,7 @@ func listen() {
 		record(message)
 
 		process(message)
+
 	default:
 		return
 	}
@@ -580,12 +583,80 @@ func inspect(stmt ast.Stmt) {
 		case *ast.AssignStmt:
 			values = statement.Rhs
 	}
+
 	for _, value := range values {
 		kind := classify(value)
 
 		switch kind {
 			case literal:
 				record(value)
+		}
+	}
+}
+`
+	checkFormatting(test, input, expected)
+}
+
+func TestSeparateConditionsLoopsAndCases(test *testing.T) {
+	input := `package example
+
+func process(values []string) {
+	count := len(values)
+	if count == 0 {
+		return
+	} else if count == 1 {
+		notify()
+	}
+	first := values[0]
+	for index := 1; index < count; index++ {
+		check(values[index])
+	}
+	for _, value := range values {
+		switch value {
+		case first:
+			save(value)
+		case "":
+			continue
+		default:
+			log(value)
+			if ready() {
+				send(value)
+			}
+		}
+	}
+}
+`
+	expected := `package example
+
+func process(values []string) {
+	count := len(values)
+
+	if count == 0 {
+		return
+	} else if count == 1 {
+		notify()
+	}
+
+	first := values[0]
+
+	for index := 1; index < count; index++ {
+		check(values[index])
+	}
+
+	for _, value := range values {
+		switch value {
+			case first:
+				save(value)
+
+			case "":
+				continue
+
+			default:
+				log(value)
+
+				if ready() {
+					send(value)
+				}
 		}
 	}
 }

@@ -12,6 +12,7 @@ import (
 func TestParallelOrderAndWrite(test *testing.T) {
 	dir := test.TempDir()
 	var expected, checks bytes.Buffer
+
 	for fileIndex := range 137 {
 		file := filepath.Join(dir, fmt.Sprintf("file%03d.go", fileIndex))
 
@@ -42,6 +43,7 @@ func TestParallelOrderAndWrite(test *testing.T) {
 		test.Helper()
 		var got bytes.Buffer
 		code, err := run(append(args, dir), nil, &got, io.Discard)
+
 		if err != nil || code != status || got.String() != want {
 			test.Fatalf("incorrect output or status %d %v", code, err)
 		}
@@ -57,9 +59,11 @@ func TestParallelOrderAndWrite(test *testing.T) {
 func TestParallelFirstError(test *testing.T) {
 	dir := test.TempDir()
 	const invalid = "package example\nfunc ("
+
 	for fileIndex := range 15 {
 		file := filepath.Join(dir, fmt.Sprintf("%02d.go", fileIndex))
 		content := "package example\nvar value=1\n"
+
 		if fileIndex == 3 || fileIndex == 6 {
 			content = invalid
 		}
@@ -69,6 +73,7 @@ func TestParallelFirstError(test *testing.T) {
 		}
 	}
 	status, err := run([]string{"-w", dir}, nil, io.Discard, io.Discard)
+
 	if status != 2 || err == nil ||
 		!bytes.Contains([]byte(err.Error()), []byte("03.go")) {
 		test.Fatalf("expected first error, got %v", err)
@@ -76,6 +81,7 @@ func TestParallelFirstError(test *testing.T) {
 
 	for _, name := range []string{"03.go", "06.go"} {
 		src, readErr := os.ReadFile(filepath.Join(dir, name))
+
 		if readErr != nil || string(src) != invalid {
 			test.Fatal("invalid source modified")
 		}

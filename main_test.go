@@ -23,6 +23,7 @@ func TestCheckWriteAndRepeat(test *testing.T) {
 		test.Helper()
 		var output bytes.Buffer
 		status, err := run(args, nil, &output, io.Discard)
+
 		if err != nil || status != want {
 			test.Fatalf("%v: status %d, %v", args, status, err)
 		}
@@ -55,6 +56,7 @@ func TestNeverRewriteInvalidGo(test *testing.T) {
 	}
 
 	status, err := run([]string{"-w", path}, nil, io.Discard, io.Discard)
+
 	if status != 2 || err == nil {
 		test.Fatal("expected parse error")
 	}
@@ -72,6 +74,7 @@ func TestStdin(test *testing.T) {
 		&buf,
 		io.Discard,
 	)
+
 	if err != nil || status != 0 ||
 		buf.String() != "package example\n\nvar count = 1\n" {
 		test.Fatalf("status %d %v %q", status, err, buf.String())

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.7
+
+- Add one blank line before `if`, `for` and `for range` after another statement.
+- Separate consecutive `case` and `default` clauses in switches and selects.
+  Keep the first clause next to the opening brace.
+
 ## v0.5.6
 
 - Insert one blank line before a switch or type switch when it follows

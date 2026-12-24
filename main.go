@@ -68,7 +68,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 	}
 
 	if *version {
-		fmt.Fprintln(out, "opinionated-go-formatter 0.5.6")
+		fmt.Fprintln(out, "opinionated-go-formatter 0.5.7")
 
 		return 0, nil
 	}
@@ -127,11 +127,14 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 		switch {
 			case !write && !*check:
 				_, err = out.Write(code)
+
 			case bytes.Equal(src, code):
 				return nil
+
 			case *check:
 				status = 1
 				_, err = fmt.Fprintln(out, path)
+
 			default:
 				err = replace(path, src, code)
 		}
@@ -151,6 +154,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 
 	visit := func(path string) error {
 		pending = append(pending, path)
+
 		if len(pending) == batchSize {
 			return flush()
 		}
@@ -178,12 +182,15 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 		switch {
 			case info.IsDir():
 				err = walk(root, rules, visit)
+
 			case info.Mode().IsRegular() && filepath.Ext(root) == ".go":
 				err = visit(root)
+
 			default:
 				return 2,
 					fmt.Errorf("expected a Go file or directory: %s", root)
 		}
+
 		if err == nil {
 			err = flush()
 		}
@@ -217,14 +224,17 @@ func formatBatch(
 	work := func() {
 		for {
 			fileIndex := int(next.Add(1)) - 1
+
 			if fileIndex >= len(paths) {
 				return
 			}
 
 			result := &results[fileIndex]
 			result.src, result.err = os.ReadFile(paths[fileIndex])
+
 			if result.err == nil {
 				result.code, result.err = formatGo(result.src, gap)
+
 				if result.err != nil {
 					result.err = fmt.Errorf(
 						"%s: %w",
@@ -237,8 +247,10 @@ func formatBatch(
 	}
 
 	var wg sync.WaitGroup
+
 	if len(paths) >= 8 {
 		workerCount := min(4, runtime.GOMAXPROCS(0))
+
 		for range workerCount - 1 {
 			wg.Go(work)
 		}
@@ -275,6 +287,7 @@ func walk(dir string, rules ignoreRules, visit func(string) error) error {
 
 	for _, name := range []string{".gitignore", ".ignore"} {
 		pattern, err := ignore.CompileIgnoreFile(filepath.Join(dir, name))
+
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
@@ -285,8 +298,10 @@ func walk(dir string, rules ignoreRules, visit func(string) error) error {
 
 		rules = append(rules, ruleSet{absolute, pattern})
 	}
+
 	for _, entry := range entries {
 		name := entry.Name()
+
 		if strings.HasPrefix(name, ".") || name == "target" ||
 			name == "node_modules" ||
 			name == "vendor" ||
@@ -295,12 +310,14 @@ func walk(dir string, rules ignoreRules, visit func(string) error) error {
 		}
 
 		path := filepath.Join(dir, name)
+
 		if !entry.IsDir() &&
 			(!entry.Type().IsRegular() || filepath.Ext(name) != ".go") {
 			continue
 		}
 
 		target := filepath.Join(absolute, name)
+
 		if rules.matches(target, entry.IsDir()) {
 			continue
 		}
@@ -342,6 +359,7 @@ func replace(path string, original, code []byte) error {
 
 	defer os.Remove(tmp.Name())
 	_, err = tmp.Write(code)
+
 	if err == nil {
 		err = tmp.Chmod(info.Mode().Perm())
 	}

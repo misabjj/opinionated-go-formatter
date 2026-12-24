@@ -26,6 +26,7 @@ type ignoreRules []ruleSet
 func (rules ignoreRules) matches(path string, directory bool) bool {
 	for _, set := range rules {
 		relative, err := filepath.Rel(set.base, path)
+
 		if err != nil || relative == "." {
 			continue
 		}
@@ -45,6 +46,7 @@ func (rules ignoreRules) matches(path string, directory bool) bool {
 func (rules ignoreRules) withConfig(dir string) (ignoreRules, error) {
 	path := filepath.Join(dir, configName)
 	data, err := os.ReadFile(path)
+
 	if errors.Is(err, os.ErrNotExist) {
 		return rules, nil
 	}
@@ -78,6 +80,7 @@ func (rules ignoreRules) withConfig(dir string) (ignoreRules, error) {
 			return nil, fmt.Errorf("%s: empty ignore pattern", path)
 		}
 	}
+
 	if len(config.Ignore) == 0 {
 		return rules, nil
 	}
@@ -97,15 +100,18 @@ func rulesForTarget(path string, directory bool) (ignoreRules, bool, error) {
 	}
 
 	dir := absolute
+
 	if !directory {
 		dir = filepath.Dir(absolute)
 	}
 
 	var ancestors []string
+
 	for {
 		ancestors = append(ancestors, dir)
 		parent := filepath.Dir(dir)
 		_, err := os.Lstat(filepath.Join(dir, ".git"))
+
 		if err == nil || parent == dir {
 			break
 		}
@@ -118,6 +124,7 @@ func rulesForTarget(path string, directory bool) (ignoreRules, bool, error) {
 	}
 
 	var rules ignoreRules
+
 	for _, ancestor := range slices.Backward(ancestors) {
 		if rules.matches(ancestor, true) {
 			return nil, true, nil

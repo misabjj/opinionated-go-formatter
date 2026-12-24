@@ -51,6 +51,7 @@ func formatExpanded(
 		code := frame.layout(wrapped, positions, file, gap)
 		content := frame.content(code)
 		long := longLines(code)
+
 		if len(long) == 0 {
 			return content, nil
 		}
@@ -69,11 +70,13 @@ func formatExpanded(
 			long:      long,
 		}
 		plan.wrapLines(file)
+
 		if len(plan.edits) == 0 {
 			return content, nil
 		}
 
 		next := frame.content(applyInsertions(code, plan.edits))
+
 		if bytes.Equal(next, source) {
 			return content, nil
 		}
@@ -84,6 +87,7 @@ func formatExpanded(
 
 func columns(text []byte) int {
 	width := 0
+
 	for _, character := range string(text) {
 		width = nextColumn(width, character)
 	}
@@ -102,8 +106,10 @@ func nextColumn(width int, character rune) int {
 func longLines(code []byte) map[int]bool {
 	var long map[int]bool
 	row := 0
+
 	for line := range bytes.SplitSeq(code, []byte("\n")) {
 		row++
+
 		if len(line) > maxWidth/tabWidth && columns(line) > maxWidth {
 			if long == nil {
 				long = make(map[int]bool)
@@ -144,9 +150,11 @@ func (plan *widthPlan) wrapLines(file *ast.File) {
 	for _, group := range file.Comments {
 		for _, comment := range group.List {
 			row := plan.row(comment.Pos())
+
 			if plan.long[row] && strings.HasPrefix(comment.Text, "//") {
 				start := plan.positions.LineStart(row)
 				prefix := plan.between(start, comment.Pos())
+
 				if columns(bytes.TrimRight(prefix, " \t")) <= maxWidth {
 					delete(plan.long, row)
 				}
@@ -155,6 +163,7 @@ func (plan *widthPlan) wrapLines(file *ast.File) {
 	}
 
 	var assignments []*ast.AssignStmt
+
 	for node := range ast.Preorder(file) {
 		if len(plan.long) == 0 {
 			return
@@ -170,30 +179,41 @@ func (plan *widthPlan) wrapLines(file *ast.File) {
 					node.Args,
 					node.Ellipsis,
 				)
+
 				for _, argument := range node.Args {
 					plan.wrapString(argument)
 				}
+
 			case *ast.CompositeLit:
 				wrapList(plan, node.Lbrace, node.Rbrace, node.Elts, token.NoPos)
+
 			case *ast.FuncType:
 				plan.fields(node.Params)
 				plan.fields(node.Results)
 				plan.fields(node.TypeParams)
+
 			case *ast.TypeSpec:
 				plan.fields(node.TypeParams)
+
 			case *ast.KeyValueExpr:
 				plan.wrapString(node.Value)
+
 			case *ast.BinaryExpr:
 				plan.wrapBinary(node)
+
 			case *ast.CaseClause:
 				plan.splitExpressions(node.List)
+
 			case *ast.ReturnStmt:
 				plan.splitExpressions(node.Results)
+
 			case *ast.AssignStmt:
 				plan.splitExpressions(node.Rhs)
+
 				if plan.long[plan.row(node.TokPos)] {
 					assignments = append(assignments, node)
 				}
+
 			case *ast.ValueSpec:
 				plan.splitExpressions(node.Values)
 		}
@@ -203,6 +223,7 @@ func (plan *widthPlan) wrapLines(file *ast.File) {
 	for _, assignment := range assignments {
 		row := plan.row(assignment.TokPos)
 		value := assignment.Rhs[0]
+
 		if !plan.long[row] || row != plan.row(value.Pos()) {
 			continue
 		}
@@ -225,9 +246,11 @@ func (plan *widthPlan) splitExpressions(values []ast.Expr) {
 	}
 
 	splitRow := 0
+
 	for index := 1; index < len(values); index++ {
 		start := values[index].Pos()
 		row := plan.row(start)
+
 		if row != splitRow && !plan.long[row] {
 			continue
 		}
@@ -241,11 +264,13 @@ func (plan *widthPlan) splitExpressions(values []ast.Expr) {
 
 func (plan *widthPlan) wrapBinary(binary *ast.BinaryExpr) {
 	row := plan.row(binary.OpPos)
+
 	if !plan.long[row] || row != plan.row(binary.Y.Pos()) {
 		return
 	}
 
 	end := binary.OpPos + token.Pos(len(binary.Op.String()))
+
 	if len(bytes.TrimSpace(plan.between(end, binary.Y.Pos()))) == 0 {
 		plan.insert(binary.Y.Pos(), "\n")
 	}
@@ -254,11 +279,13 @@ func (plan *widthPlan) wrapBinary(binary *ast.BinaryExpr) {
 // Split only at literal spaces so escapes and UTF-8 stay intact.
 func (plan *widthPlan) wrapString(value ast.Expr) {
 	literal, ok := value.(*ast.BasicLit)
+
 	if !ok || literal.Kind != token.STRING || literal.Value[0] != '"' {
 		return
 	}
 
 	row := plan.row(literal.Pos())
+
 	if !plan.long[row] {
 		return
 	}
@@ -268,10 +295,13 @@ func (plan *widthPlan) wrapString(value ast.Expr) {
 	width := columns(prefix) + 1
 	continuation := columns(prefix[:indent]) + tabWidth + 1
 	text := literal.Value[1 : len(literal.Value)-1]
+
 	for start := 0; start < len(text); {
 		lastSpace := -1
+
 		for offset, character := range text[start:] {
 			width = nextColumn(width, character)
+
 			if width+3 > maxWidth { // Closing quote, space and plus.
 				break
 			}
@@ -280,6 +310,7 @@ func (plan *widthPlan) wrapString(value ast.Expr) {
 				lastSpace = start + offset + 1
 			}
 		}
+
 		if width+3 <= maxWidth || lastSpace <= start || lastSpace == len(text) {
 			return
 		}
@@ -293,22 +324,26 @@ func (plan *widthPlan) wrapString(value ast.Expr) {
 // Break a short chain before splitting its arguments.
 func (plan *widthPlan) wrapChain(call *ast.CallExpr) {
 	outer := calledSelector(call)
+
 	if outer == nil || !plan.long[plan.row(outer.Sel.Pos())] {
 		return
 	}
 
 	receiver, ok := outer.X.(*ast.CallExpr)
+
 	if !ok {
 		return
 	}
 
 	inner := calledSelector(receiver)
+
 	if inner == nil {
 		return
 	}
 
 	for _, selector := range []*ast.SelectorExpr{inner, outer} {
 		between := plan.between(selector.X.End(), selector.Sel.Pos())
+
 		if !bytes.ContainsAny(between, "/\n") {
 			plan.insert(selector.Sel.Pos(), "\n")
 		}
@@ -327,8 +362,10 @@ func wrapList[Element ast.Node](
 
 	previous := open
 	needed := false
+
 	for _, element := range elements {
 		row := plan.row(element.Pos())
+
 		if plan.long[row] && row == plan.row(previous) {
 			needed = true
 		}
@@ -341,16 +378,19 @@ func wrapList[Element ast.Node](
 	}
 
 	sameLine := plan.row(previous) == plan.row(close)
+
 	if !needed && !(sameLine && plan.long[plan.row(close)]) {
 		return
 	}
 
 	tail := plan.between(previous, close)
+
 	if bytes.ContainsAny(tail, "/") && !bytes.Contains(tail, []byte("\n")) {
 		return
 	}
 
 	last := open
+
 	for _, element := range elements {
 		if plan.row(last) == plan.row(element.Pos()) {
 			plan.insert(element.Pos(), "\n")
@@ -358,6 +398,7 @@ func wrapList[Element ast.Node](
 
 		last = element.End()
 	}
+
 	if sameLine {
 		if bytes.Contains(tail, []byte(",")) {
 			plan.insert(close, "\n")

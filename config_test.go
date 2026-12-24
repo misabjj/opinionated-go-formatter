@@ -38,6 +38,7 @@ func TestProjectIgnore(test *testing.T) {
 
 	var output bytes.Buffer
 	status, err := run([]string{"--check", "."}, nil, &output, io.Discard)
+
 	if status != 1 || err != nil ||
 		output.String() != filepath.FromSlash("app/generated/main.go")+"\n" {
 		test.Fatalf("check returned %d, %v, %q", status, err, output.String())
@@ -48,17 +49,20 @@ func TestProjectIgnore(test *testing.T) {
 		"app", "app/model.pb.go", "app/cache/bad.go",
 	} {
 		status, err := run([]string{"-w", path}, nil, io.Discard, io.Discard)
+
 		if status != 0 || err != nil {
 			test.Fatalf("%s returned %d, %v", path, status, err)
 		}
 	}
 
 	ignored, err := os.ReadFile("app/model.pb.go")
+
 	if err != nil || string(ignored) != "package  app\n" {
 		test.Fatalf("ignored file changed, got %q, %v", ignored, err)
 	}
 
 	formatted, err := os.ReadFile("app/generated/main.go")
+
 	if err != nil || string(formatted) != "package app\n" {
 		test.Fatalf("expected formatted source, got %q, %v", formatted, err)
 	}
@@ -90,6 +94,7 @@ func TestIgnoredEditorInput(test *testing.T) {
 
 		var output bytes.Buffer
 		status, err := run(args, strings.NewReader(source), &output, io.Discard)
+
 		if status != 0 || err != nil || output.String() != source {
 			test.Fatalf(
 				"%v returned %d, %v, %q",
@@ -105,6 +110,7 @@ func TestIgnoredEditorInput(test *testing.T) {
 func TestInvalidProjectConfig(test *testing.T) {
 	test.Chdir(test.TempDir())
 	writeFixture(test, "code.go", "package  app\n")
+
 	for _, config := range []string{
 		`{"ignore": "cache"}`,
 		`{"ignroe":[]}`,
@@ -115,6 +121,7 @@ func TestInvalidProjectConfig(test *testing.T) {
 	} {
 		writeFixture(test, "ogfmt.json", config)
 		status, err := run([]string{"-w", "."}, nil, io.Discard, io.Discard)
+
 		if status != 2 || err == nil ||
 			!strings.Contains(err.Error(), "ogfmt.json") {
 			test.Fatalf(
@@ -138,6 +145,7 @@ func TestProjectIgnoreStopsAtRepository(test *testing.T) {
 		io.Discard,
 		io.Discard,
 	)
+
 	if status != 1 || err != nil {
 		test.Fatalf("expected separate project, got %d, %v", status, err)
 	}
