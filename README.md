@@ -117,8 +117,10 @@ func lookup(id int) (*User, error) {
 ```
 
 A blank line separates `if`, `for`, and `switch` from the preceding statement
-in a block. Switches and selects have a blank line between clauses. The
-first statement or clause stays next to the opening brace.
+in a block. The first statement or clause stays next to the opening brace.
+Switches and selects have a blank line between clauses, except for adjacent
+switch cases that each contain a single one-line assignment. A blank line
+still separates the last case from `default`.
 
 Use `--error-gap blank` (the default), `--error-gap compact`, or
 `--error-gap preserve` to control spacing before error checks. The formatter

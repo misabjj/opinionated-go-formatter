@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.8
+
+- Keep adjacent switch cases together when each contains one single-line
+  assignment. Keep the extra indentation for labels and bodies.
+
 ## v0.5.7
 
 - Add one blank line before `if`, `for` and `for range` after another statement.

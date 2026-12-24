@@ -68,7 +68,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 	}
 
 	if *version {
-		fmt.Fprintln(out, "opinionated-go-formatter 0.5.7")
+		fmt.Fprintln(out, "opinionated-go-formatter 0.5.8")
 
 		return 0, nil
 	}
@@ -182,7 +182,6 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 		switch {
 			case info.IsDir():
 				err = walk(root, rules, visit)
-
 			case info.Mode().IsRegular() && filepath.Ext(root) == ".go":
 				err = visit(root)
 

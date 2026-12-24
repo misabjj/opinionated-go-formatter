@@ -663,3 +663,74 @@ func process(values []string) {
 `
 	checkFormatting(test, input, expected)
 }
+
+func TestGroupShortAssignmentCases(test *testing.T) {
+	input := `package example
+
+func unwrap(function ast.Expr) ast.Expr {
+	switch indexed := function.(type) {
+	case *ast.IndexExpr:
+		function = indexed.X
+	case *ast.IndexListExpr:
+		function = indexed.X
+	default:
+		function = fallback
+	}
+
+	return function
+}
+`
+	expected := `package example
+
+func unwrap(function ast.Expr) ast.Expr {
+	switch indexed := function.(type) {
+		case *ast.IndexExpr:
+			function = indexed.X
+		case *ast.IndexListExpr:
+			function = indexed.X
+
+		default:
+			function = fallback
+	}
+
+	return function
+}
+`
+	checkFormatting(test, input, expected)
+	spaced := strings.Replace(
+		input,
+		"\n\tcase *ast.IndexListExpr:",
+		"\n\n\tcase *ast.IndexListExpr:",
+		1,
+	)
+	checkFormatting(test, spaced, expected)
+}
+
+func TestSeparateLongAssignmentCases(test *testing.T) {
+	expected := `package example
+
+func choose(kind string) {
+	switch kind {
+		case "first":
+			value = first
+
+		case "second":
+			value = build(
+				second,
+			)
+
+		case "third":
+			value = third
+			save(value)
+
+		case "last":
+			value = last
+	}
+}
+`
+	checkFormatting(
+		test,
+		strings.ReplaceAll(expected, "\n\n\t\tcase", "\n\t\tcase"),
+		expected,
+	)
+}

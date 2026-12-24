@@ -2,7 +2,7 @@
   "name": "opinionated-go-formatter",
   "displayName": "Opinionated Go Formatter",
   "description": "Format Go with 80-column wrapping, spaced error checks, indented switch cases, and project exclusions in ogfmt.json.",
-  "version": "0.5.7",
+  "version": "0.5.8",
   "publisher": "misabjj",
   "license": "MIT",
   "icon": "icon.png",
