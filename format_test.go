@@ -334,3 +334,65 @@ func handler() {
 `
 	checkFormatting(test, input, expected)
 }
+
+func TestRemoveBlankLineInsideErrorGuard(test *testing.T) {
+	input := `package dogs
+
+func store(request *web.Request) *web.Response {
+	dog := newDog()
+	if err := model.Create(request, &dog); err != nil {
+
+		return web.Fail(err)
+	}
+	return web.RedirectRoute("dogs.create")
+}
+`
+	expected := `package dogs
+
+func store(request *web.Request) *web.Response {
+	dog := newDog()
+
+	if err := model.Create(request, &dog); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.RedirectRoute("dogs.create")
+}
+`
+	checkFormatting(test, input, expected)
+}
+
+func TestBlankLinesInNestedBlocks(test *testing.T) {
+	input := `package dogs
+
+func register() {
+	if ready() {
+
+		for _, dog := range dogs {
+
+			check(dog)
+
+			save(dog)
+		}
+	} else {
+
+		retry()
+	}
+}
+`
+	expected := `package dogs
+
+func register() {
+	if ready() {
+		for _, dog := range dogs {
+			check(dog)
+
+			save(dog)
+		}
+	} else {
+		retry()
+	}
+}
+`
+	checkFormatting(test, input, expected)
+}

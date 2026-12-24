@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.2
+
+- Remove blank lines immediately inside Go statement blocks, including
+  error guards. Keep the blank line before the guard.
+
 ## v0.5.1
 
 - Remove blank lines immediately inside functions, methods and callbacks.

@@ -231,12 +231,6 @@ func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
 
 	styles := make([]lineStyle, pos.LineCount()+2)
 
-	compactOpening := func(body *ast.BlockStmt) {
-		if body != nil && line(body.Lbrace) < line(body.Rbrace) {
-			styles[line(body.Lbrace)+1].skipBlank = true
-		}
-	}
-
 	protect := func(node ast.Node) {
 		start, end := line(node.Pos())+1, line(node.End())
 		for lineNumber := start; lineNumber <= end; lineNumber++ {
@@ -253,10 +247,6 @@ func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
 		var list []ast.Stmt
 		var body *ast.BlockStmt
 		switch node := node.(type) {
-			case *ast.FuncDecl:
-				compactOpening(node.Body)
-			case *ast.FuncLit:
-				compactOpening(node.Body)
 			case *ast.BasicLit:
 				if node.Kind == token.STRING {
 					protect(node)
@@ -266,6 +256,10 @@ func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
 			case *ast.TypeSwitchStmt:
 				body = node.Body
 			case *ast.BlockStmt:
+				if line(node.Lbrace) < line(node.Rbrace) {
+					styles[line(node.Lbrace)+1].skipBlank = true
+				}
+
 				list = node.List
 			case *ast.CaseClause:
 				styles[line(node.Pos())].gap = "compact"
