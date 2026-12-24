@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.0
+
+- Split chains of three or more method calls after each dot. Calls inside arguments are evaluated separately for line wrapping.
+- Apply expansion rules to Go snippets read from stdin.
+
 ## v0.1.1
 
 - Expand named map literals with string keys, including `db.Values` inside function calls. Empty literals and numeric index literals keep their existing layout.

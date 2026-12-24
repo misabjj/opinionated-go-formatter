@@ -68,3 +68,9 @@ func TestStdin(test *testing.T) {
 		test.Fatalf("status %d %v %q", status, err, buf.String())
 	}
 }
+
+func TestChainedStatementOnStdin(test *testing.T) {
+	input := "client.Resource().Store(Values{\"name\": \"Miso\"}).AssertOK()\n"
+	expected := "client.\n\tResource().\n\tStore(Values{\n\t\t\"name\": \"Miso\",\n\t}).\n\tAssertOK()\n"
+	checkFormatting(test, input, expected)
+}

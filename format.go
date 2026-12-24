@@ -24,8 +24,7 @@ func formatGo(src []byte, gap string) ([]byte, error) {
 	pos, file, err := parse(src)
 
 	if err != nil {
-		// Like gofmt on stdin, accept a fragment when it is a valid statement or declaration.
-		return format.Source(src)
+		return formatFragment(src)
 	}
 
 	code, err := format.Source(expand(src, pos, file))
@@ -43,6 +42,33 @@ func formatGo(src []byte, gap string) ([]byte, error) {
 	return layout(code, pos, file, gap), nil
 }
 
+// Parse snippets in a temporary file so expansion also works on editor selections.
+func formatFragment(src []byte) ([]byte, error) {
+	fragment, err := format.Source(src)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for _, wrapper := range []struct{ prefix, suffix string }{
+		{"package fragment\n", ""},
+		{"package fragment\nfunc snippet() {\n", "\n}"},
+	} {
+		wrapped := []byte(wrapper.prefix + string(fragment) + wrapper.suffix)
+		positions, file, err := parse(wrapped)
+
+		if err != nil {
+			continue
+		}
+
+		expanded := expand(wrapped, positions, file)
+
+		return format.Source(expanded[len(wrapper.prefix) : len(expanded)-len(wrapper.suffix)])
+	}
+
+	return fragment, nil
+}
+
 type insertion struct {
 	offset int
 	text   string
@@ -51,6 +77,8 @@ type insertion struct {
 // Insert line breaks before go/format computes indentation and field alignment.
 func expand(src []byte, pos *token.File, file *ast.File) []byte {
 	var edits []insertion
+	var chain []*ast.SelectorExpr
+	chained := make(map[*ast.CallExpr]bool)
 
 	add := func(at token.Pos, text string) {
 		edits = append(edits, insertion{pos.Offset(at), text})
@@ -58,6 +86,36 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 
 	for node := range ast.Preorder(file) {
 		switch node := node.(type) {
+			case *ast.CallExpr:
+				if chained[node] {
+					continue
+				}
+
+				// Preorder visits the outermost call first. Follow only receivers
+				// so calls inside arguments form independent chains.
+				chain = chain[:0]
+				for call := node; call != nil; {
+					selector := calledSelector(call)
+					if selector == nil {
+						break
+					}
+
+					chain = append(chain, selector)
+					call, _ = selector.X.(*ast.CallExpr)
+					if call != nil {
+						chained[call] = true
+					}
+				}
+				if len(chain) < 3 {
+					continue
+				}
+
+				for _, selector := range chain {
+					between := src[pos.Offset(selector.X.End()):pos.Offset(selector.Sel.Pos())]
+					if !bytes.ContainsAny(between, "/\n") {
+						add(selector.Sel.Pos(), "\n")
+					}
+				}
 			case *ast.FuncLit:
 				body := node.Body
 				if len(body.List) > 0 && pos.Line(body.Lbrace) == pos.Line(body.Rbrace) {
@@ -106,6 +164,19 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 	buf.Write(src[start:])
 
 	return buf.Bytes()
+}
+
+func calledSelector(call *ast.CallExpr) *ast.SelectorExpr {
+	function := call.Fun
+	switch indexed := function.(type) {
+		case *ast.IndexExpr:
+			function = indexed.X
+		case *ast.IndexListExpr:
+			function = indexed.X
+	}
+	selector, _ := function.(*ast.SelectorExpr)
+
+	return selector
 }
 
 func expandable(lit *ast.CompositeLit) bool {

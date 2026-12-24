@@ -148,6 +148,54 @@ var indexed = Scores{3: 7}
 	checkFormatting(test, input, expected)
 }
 
+func TestSplitChainedCallsAroundMultilineArguments(test *testing.T) {
+	input := `package example
+
+func checkCats() {
+	halogentest.ResourceAt("/admin/cats").Store(test, client.ActingAs(&user).Client, map[string]any{
+		"name":  "  ",
+		"breed": strings.Repeat("x", 81),
+	}).AssertInvalid("name", "breed")
+	client.Get("/admin/cats").AssertOK()
+}
+`
+	expected := `package example
+
+func checkCats() {
+	halogentest.
+		ResourceAt("/admin/cats").
+		Store(test, client.ActingAs(&user).Client, map[string]any{
+			"name":  "  ",
+			"breed": strings.Repeat("x", 81),
+		}).
+		AssertInvalid("name", "breed")
+	client.Get("/admin/cats").AssertOK()
+}
+`
+	checkFormatting(test, input, expected)
+}
+
+func TestSplitLongChainOnceAndKeepComments(test *testing.T) {
+	input := `package example
+
+func find() {
+	result := store.Query[Cat](). // keep this comment
+		Filter("active").Sort("name").All()
+}
+`
+	expected := `package example
+
+func find() {
+	result := store.
+		Query[Cat](). // keep this comment
+		Filter("active").
+		Sort("name").
+		All()
+}
+`
+	checkFormatting(test, input, expected)
+}
+
 func TestSeparateInlineErrorCheckFromStructLiteral(test *testing.T) {
 	input := `package dogs
 
