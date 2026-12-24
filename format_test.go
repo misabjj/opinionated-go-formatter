@@ -2,28 +2,28 @@ package main
 
 import "testing"
 
-func checkFormatting(t *testing.T, input, want string) {
-	t.Helper()
+func checkFormatting(test *testing.T, input, want string) {
+	test.Helper()
 	for _, src := range []string{input, want} {
 		got, err := formatGo([]byte(src), "blank")
 
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 
 		if string(got) != want {
-			t.Fatalf("input:\n%s\ngot:\n%s\nwant:\n%s", src, got, want)
+			test.Fatalf("input:\n%s\ngot:\n%s\nwant:\n%s", src, got, want)
 		}
 	}
 }
 
-func TestLeaveCommentsAndRawStringsAlone(t *testing.T) {
-	input := "package p\n\nfunc f() {\n\ts := `err := read()\n\nif err != nil {}`\n\terr := read(s)\n\t// Handle failure.\n\tif err != nil {\n\t\treturn\n\t}\n}\n"
+func TestLeaveCommentsAndRawStringsAlone(test *testing.T) {
+	input := "package example\n\nfunc process() {\n\tmessage := `err := read()\n\nif err != nil {}`\n\terr := read(message)\n\t// Handle failure.\n\tif err != nil {\n\t\treturn\n\t}\n}\n"
 	expected := input
-	checkFormatting(t, input, expected)
+	checkFormatting(test, input, expected)
 }
 
-func TestSeparateGuardClausesAndFinalReturn(t *testing.T) {
+func TestSeparateGuardClausesAndFinalReturn(test *testing.T) {
 	input := `package admin
 
 func registerUser(ctx context.Context, data signUp, password string) (*models.User, error) {
@@ -60,16 +60,16 @@ func registerUser(ctx context.Context, data signUp, password string) (*models.Us
 	return user, model.Create(ctx, user)
 }
 `
-	checkFormatting(t, input, expected)
+	checkFormatting(test, input, expected)
 }
 
-func TestIndentSwitchCasesAndPreserveRawStrings(t *testing.T) {
-	input := "package p\n\nfunc f(x any) {\n\tswitch x.(type) {\n\tcase int:\n\t\tswitch x {\n\t\tcase 1:\n\t\t\tprintln(`first\ncase 2:\nlast`)\n\n\t\tdefault:\n\t\t\treturn\n\t\t}\n\tdefault:\n\t\treturn\n\t}\n}\n"
-	expected := "package p\n\nfunc f(x any) {\n\tswitch x.(type) {\n\t\tcase int:\n\t\t\tswitch x {\n\t\t\t\tcase 1:\n\t\t\t\t\tprintln(`first\ncase 2:\nlast`)\n\t\t\t\tdefault:\n\t\t\t\t\treturn\n\t\t\t}\n\t\tdefault:\n\t\t\treturn\n\t}\n}\n"
-	checkFormatting(t, input, expected)
+func TestIndentSwitchCasesAndPreserveRawStrings(test *testing.T) {
+	input := "package example\n\nfunc classify(value any) {\n\tswitch value.(type) {\n\tcase int:\n\t\tswitch value {\n\t\tcase 1:\n\t\t\tprintln(`first\ncase 2:\nlast`)\n\n\t\tdefault:\n\t\t\treturn\n\t\t}\n\tdefault:\n\t\treturn\n\t}\n}\n"
+	expected := "package example\n\nfunc classify(value any) {\n\tswitch value.(type) {\n\t\tcase int:\n\t\t\tswitch value {\n\t\t\t\tcase 1:\n\t\t\t\t\tprintln(`first\ncase 2:\nlast`)\n\t\t\t\tdefault:\n\t\t\t\t\treturn\n\t\t\t}\n\t\tdefault:\n\t\t\treturn\n\t}\n}\n"
+	checkFormatting(test, input, expected)
 }
 
-func TestSeparateCallbacksFromGroupedRoutes(t *testing.T) {
+func TestSeparateCallbacksFromGroupedRoutes(test *testing.T) {
 	input := `package routes
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -94,10 +94,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 	})
 }
 `
-	checkFormatting(t, input, expected)
+	checkFormatting(test, input, expected)
 }
 
-func TestExpandSingleEntryMapsInsideCalls(t *testing.T) {
+func TestExpandSingleEntryMapsInsideCalls(test *testing.T) {
 	input := `package routes
 
 func version(*web.Request) *web.Response {
@@ -116,18 +116,18 @@ func version(*web.Request) *web.Response {
 
 var empty = map[string]string{}
 `
-	checkFormatting(t, input, expected)
+	checkFormatting(test, input, expected)
 }
 
-func TestSeparateInlineErrorCheckFromStructLiteral(t *testing.T) {
+func TestSeparateInlineErrorCheckFromStructLiteral(test *testing.T) {
 	input := `package dogs
 
-func Store(r *web.Request) *web.Response {
+func Store(request *web.Request) *web.Response {
 	dog := models.Dog{
 		Name:  form.Name,
 		Breed: form.Breed,
 	}
-	if err := model.Create(r, &dog); err != nil {
+	if err := model.Create(request, &dog); err != nil {
 		return web.Fail(err)
 	}
 
@@ -136,36 +136,36 @@ func Store(r *web.Request) *web.Response {
 `
 	expected := `package dogs
 
-func Store(r *web.Request) *web.Response {
+func Store(request *web.Request) *web.Response {
 	dog := models.Dog{
 		Name:  form.Name,
 		Breed: form.Breed,
 	}
 
-	if err := model.Create(r, &dog); err != nil {
+	if err := model.Create(request, &dog); err != nil {
 		return web.Fail(err)
 	}
 
 	return web.RedirectRoute("dogs.create")
 }
 `
-	checkFormatting(t, input, expected)
+	checkFormatting(test, input, expected)
 }
 
-func TestExpandSingleFieldStructInsideCall(t *testing.T) {
+func TestExpandSingleFieldStructInsideCall(test *testing.T) {
 	input := `package dogs
 
-func Create(r *web.Request) {
-	head.Merge(r, head.Head{Title: "Register your dog"})
+func Create(request *web.Request) {
+	head.Merge(request, head.Head{Title: "Register your dog"})
 }
 `
 	expected := `package dogs
 
-func Create(r *web.Request) {
-	head.Merge(r, head.Head{
+func Create(request *web.Request) {
+	head.Merge(request, head.Head{
 		Title: "Register your dog",
 	})
 }
 `
-	checkFormatting(t, input, expected)
+	checkFormatting(test, input, expected)
 }

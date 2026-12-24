@@ -56,34 +56,34 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 		edits = append(edits, insertion{pos.Offset(at), text})
 	}
 
-	for n := range ast.Preorder(file) {
-		switch n := n.(type) {
+	for node := range ast.Preorder(file) {
+		switch node := node.(type) {
 			case *ast.FuncLit:
-				b := n.Body
-				if len(b.List) > 0 && pos.Line(b.Lbrace) == pos.Line(b.Rbrace) {
-					add(b.Lbrace+1, "\n")
-					add(b.Rbrace, "\n")
+				body := node.Body
+				if len(body.List) > 0 && pos.Line(body.Lbrace) == pos.Line(body.Rbrace) {
+					add(body.Lbrace+1, "\n")
+					add(body.Rbrace, "\n")
 				}
 			case *ast.CompositeLit:
-				if !expandable(n) {
+				if !expandable(node) {
 					continue
 				}
 
-				prev := n.Lbrace + 1
-				for _, el := range n.Elts {
-					between := src[pos.Offset(prev):pos.Offset(el.Pos())]
+				prev := node.Lbrace + 1
+				for _, element := range node.Elts {
+					between := src[pos.Offset(prev):pos.Offset(element.Pos())]
 					if !bytes.ContainsAny(between, "/\n") {
-						add(el.Pos(), "\n")
+						add(element.Pos(), "\n")
 					}
 
-					prev = el.End()
+					prev = element.End()
 				}
-				tail := src[pos.Offset(prev):pos.Offset(n.Rbrace)]
+				tail := src[pos.Offset(prev):pos.Offset(node.Rbrace)]
 				if !bytes.ContainsAny(tail, "/\n") {
 					if !bytes.Contains(tail, []byte(",")) {
-						add(n.Rbrace, ",\n")
+						add(node.Rbrace, ",\n")
 					} else {
-						add(n.Rbrace, "\n")
+						add(node.Rbrace, "\n")
 					}
 				}
 		}
@@ -92,8 +92,8 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 		return src
 	}
 
-	slices.SortFunc(edits, func(a, b insertion) int {
-		return a.offset - b.offset
+	slices.SortFunc(edits, func(left, right insertion) int {
+		return left.offset - right.offset
 	})
 
 	var buf bytes.Buffer
@@ -117,8 +117,8 @@ func expandable(lit *ast.CompositeLit) bool {
 		case *ast.MapType:
 			return true
 		case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.IndexListExpr, *ast.StructType:
-			for _, el := range lit.Elts {
-				field, ok := el.(*ast.KeyValueExpr)
+			for _, element := range lit.Elts {
+				field, ok := element.(*ast.KeyValueExpr)
 				if !ok {
 					return false
 				}
@@ -142,50 +142,50 @@ type lineStyle struct {
 
 func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
 	// Use physical lines even when source contains //line directives.
-	line := func(p token.Pos) int {
-		return pos.PositionFor(p, false).Line
+	line := func(position token.Pos) int {
+		return pos.PositionFor(position, false).Line
 	}
 
 	styles := make([]lineStyle, pos.LineCount()+2)
 
-	protect := func(n ast.Node) {
-		for i := line(n.Pos()) + 1; i <= line(n.End()); i++ {
-			styles[i].verbatim = true
+	protect := func(node ast.Node) {
+		for lineNumber := line(node.Pos()) + 1; lineNumber <= line(node.End()); lineNumber++ {
+			styles[lineNumber].verbatim = true
 		}
 	}
 
 	for _, group := range file.Comments {
-		for _, c := range group.List {
-			protect(c)
+		for _, comment := range group.List {
+			protect(comment)
 		}
 	}
-	for n := range ast.Preorder(file) {
+	for node := range ast.Preorder(file) {
 		var list []ast.Stmt
 		var body *ast.BlockStmt
-		switch n := n.(type) {
+		switch node := node.(type) {
 			case *ast.BasicLit:
-				if n.Kind == token.STRING {
-					protect(n)
+				if node.Kind == token.STRING {
+					protect(node)
 				}
 			case *ast.SwitchStmt:
-				body = n.Body
+				body = node.Body
 			case *ast.TypeSwitchStmt:
-				body = n.Body
+				body = node.Body
 			case *ast.BlockStmt:
-				list = n.List
+				list = node.List
 			case *ast.CaseClause:
-				styles[line(n.Pos())].gap = "compact"
-				list = n.Body
+				styles[line(node.Pos())].gap = "compact"
+				list = node.Body
 			case *ast.CommClause:
-				list = n.Body
+				list = node.Body
 		}
 		if body != nil && line(body.Lbrace) < line(body.Rbrace) {
 			styles[line(body.Lbrace)+1].indentChange++
 			styles[line(body.Rbrace)].indentChange--
 		}
 
-		for i := 1; i < len(list); i++ {
-			prev, next := list[i-1], list[i]
+		for statementIndex := 1; statementIndex < len(list); statementIndex++ {
+			prev, next := list[statementIndex-1], list[statementIndex]
 			if line(prev.End()) < line(next.Pos()) && len(bytes.TrimSpace(code[pos.Offset(prev.End()):pos.Offset(next.Pos())])) == 0 {
 				styles[line(next.Pos())].gap = spacing(prev, next, gap)
 			}
@@ -226,16 +226,16 @@ func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
 
 func callback(stmt ast.Stmt) bool {
 	var values []ast.Expr
-	switch s := stmt.(type) {
+	switch statement := stmt.(type) {
 		case *ast.AssignStmt:
-			values = s.Rhs
+			values = statement.Rhs
 		case *ast.ExprStmt:
-			if call, ok := s.X.(*ast.CallExpr); ok {
+			if call, ok := statement.X.(*ast.CallExpr); ok {
 				values = call.Args
 			}
 	}
-	for _, v := range values {
-		if _, ok := v.(*ast.FuncLit); ok {
+	for _, value := range values {
+		if _, ok := value.(*ast.FuncLit); ok {
 			return true
 		}
 	}
@@ -265,8 +265,8 @@ func spacing(prev, next ast.Stmt, gap string) string {
 	}
 
 	if assign, ok := prev.(*ast.AssignStmt); ok {
-		for _, v := range assign.Lhs {
-			if named(v, "err") {
+		for _, target := range assign.Lhs {
+			if named(target, "err") {
 				return gap
 			}
 		}

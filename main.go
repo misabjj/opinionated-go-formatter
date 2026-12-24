@@ -160,26 +160,26 @@ func formatBatch(paths []string, gap string, emit func(string, []byte, []byte) e
 		return nil
 	}
 
-	type result struct {
+	type fileResult struct {
 		src, code []byte
 		err       error
 	}
-	results := make([]result, len(paths))
+	results := make([]fileResult, len(paths))
 	var next atomic.Int32
 
 	work := func() {
 		for {
-			i := int(next.Add(1)) - 1
-			if i >= len(paths) {
+			fileIndex := int(next.Add(1)) - 1
+			if fileIndex >= len(paths) {
 				return
 			}
 
-			r := &results[i]
-			r.src, r.err = os.ReadFile(paths[i])
-			if r.err == nil {
-				r.code, r.err = formatGo(r.src, gap)
-				if r.err != nil {
-					r.err = fmt.Errorf("%s: %w", paths[i], r.err)
+			result := &results[fileIndex]
+			result.src, result.err = os.ReadFile(paths[fileIndex])
+			if result.err == nil {
+				result.code, result.err = formatGo(result.src, gap)
+				if result.err != nil {
+					result.err = fmt.Errorf("%s: %w", paths[fileIndex], result.err)
 				}
 			}
 		}
@@ -187,7 +187,8 @@ func formatBatch(paths []string, gap string, emit func(string, []byte, []byte) e
 
 	var wg sync.WaitGroup
 	if len(paths) >= 8 {
-		for i := 1; i < min(4, runtime.GOMAXPROCS(0)); i++ {
+		workerCount := min(4, runtime.GOMAXPROCS(0))
+		for range workerCount - 1 {
 			wg.Go(work)
 		}
 	}
@@ -195,12 +196,12 @@ func formatBatch(paths []string, gap string, emit func(string, []byte, []byte) e
 	work()
 	wg.Wait()
 
-	for i, r := range results {
-		if r.err != nil {
-			return r.err
+	for fileIndex, result := range results {
+		if result.err != nil {
+			return result.err
 		}
 
-		if err := emit(paths[i], r.src, r.code); err != nil {
+		if err := emit(paths[fileIndex], result.src, result.code); err != nil {
 			return err
 		}
 	}
