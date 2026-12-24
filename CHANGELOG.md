@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.8.0
+
+- **Breaking change.** Removed the module-root command. Install `ogofmt` with
+  `go install github.com/misabjj/opinionated-go-formatter/cmd/ogofmt@latest`
+  and update scripts to use `ogofmt`. Existing `ogfmt.json` files still work.
+
 ## v0.7.0
 
 - Install the shorter `ogofmt` command with

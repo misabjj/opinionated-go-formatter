@@ -85,7 +85,7 @@ Run init to create ogfmt.json in the current directory.`,
 	}
 
 	if *version {
-		fmt.Fprintln(out, "ogofmt 0.7.0")
+		fmt.Fprintln(out, "ogofmt 0.8.0")
 
 		return 0, nil
 	}

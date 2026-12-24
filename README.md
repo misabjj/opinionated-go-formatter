@@ -52,8 +52,8 @@ add this line to `~/.zshrc` or `~/.bashrc` when using the default install path.
 export PATH="$(go env GOPATH)/bin:$PATH"
 ```
 
-Existing scripts can keep using `opinionated-go-formatter`. Both commands
-read the same `ogfmt.json` file.
+If you’re upgrading from v0.7.0 or earlier, replace `opinionated-go-formatter`
+with `ogofmt` in your scripts. Keep your existing `ogfmt.json`.
 
 ## Usage
 
