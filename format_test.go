@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func checkFormatting(test *testing.T, input, want string) {
 	test.Helper()
@@ -502,5 +505,50 @@ func listen() {
 	}
 }
 `
+	checkFormatting(test, input, expected)
+}
+
+func TestCompactPolicyLiteralOpening(test *testing.T) {
+	expected := `package admin
+
+func cats() *Resource[models.Cat] {
+	return panels.
+		NewResource[models.Cat]().
+		Policy(Policy[models.Cat]{
+			GuestViewAny: func() auth.GuestAbility[models.User] {
+				return func(context.Context, *models.User) error {
+					return nil
+				}
+			},
+			ViewAny: viewPanel,
+			Create:  viewPanel,
+			Update:  deny,
+			Delete:  deny,
+		}).
+		WithoutEditPage()
+}
+`
+	opening := "Policy(Policy[models.Cat]{\n"
+	input := strings.Replace(expected, opening, opening+"\n", 1)
+	checkFormatting(test, input, expected)
+}
+
+func TestPreserveBlankLinesBetweenLiteralGroups(test *testing.T) {
+	input := `package example
+
+var names = []string{
+
+	// Domestic
+	"Miso",
+
+	// Wild
+	"Lynx",
+}
+
+var empty = Policy{}
+
+var next = true
+`
+	expected := strings.Replace(input, "[]string{\n\n", "[]string{\n", 1)
 	checkFormatting(test, input, expected)
 }

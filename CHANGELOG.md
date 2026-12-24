@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.5
+
+- Remove blank lines immediately after the opening brace of multiline
+  composite literals. Keep blank lines between groups of fields or elements.
+
 ## v0.5.4
 
 - Remove blank lines immediately after `case` and `default` labels in

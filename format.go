@@ -260,6 +260,10 @@ func (frame sourceFrame) layout(
 				body = node.Body
 			case *ast.TypeSwitchStmt:
 				body = node.Body
+			case *ast.CompositeLit:
+				if open := line(node.Lbrace); open < line(node.Rbrace) {
+					styles[open+1].skipBlank = true
+				}
 			case *ast.BlockStmt:
 				// Leave the boundaries of a wrapped editor selection intact.
 				open, close := line(node.Lbrace), line(node.Rbrace)
