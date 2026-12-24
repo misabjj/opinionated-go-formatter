@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7.0
+
+- Install the shorter `ogofmt` command with
+  `go install github.com/misabjj/opinionated-go-formatter/cmd/ogofmt@latest`.
+  The original command remains available for existing scripts. Both commands
+  and the VS Code extension continue to use `ogfmt.json`.
+
 ## v0.6.0
 
 - Configure `maxWidth` and `indentSize` in `ogfmt.json` for the CLI and VS Code.

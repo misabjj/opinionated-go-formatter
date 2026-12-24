@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -8,6 +8,24 @@ import (
 	"strings"
 	"testing"
 )
+
+func TestCommandName(test *testing.T) {
+	var output, diagnostics bytes.Buffer
+	status, err := run([]string{"--help"}, nil, &output, &diagnostics)
+
+	if err != nil || status != 0 ||
+		!strings.Contains(diagnostics.String(), "Usage: ogofmt ") ||
+		!strings.Contains(diagnostics.String(), "ogofmt init") {
+		test.Fatalf("unexpected help: %s (%v)", diagnostics.String(), err)
+	}
+
+	status, err = run([]string{"--version"}, nil, &output, &diagnostics)
+
+	if err != nil || status != 0 ||
+		!strings.HasPrefix(output.String(), "ogofmt ") {
+		test.Fatalf("unexpected version: %s (%v)", output.String(), err)
+	}
+}
 
 func TestCheckWriteAndRepeat(test *testing.T) {
 	dir := test.TempDir()

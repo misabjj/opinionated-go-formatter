@@ -1,6 +1,6 @@
 # opinionated-go-formatter
 
-A Go formatter for the command line and VS Code. It uses Go's standard
+`ogofmt` is a Go formatter for the command line and VS Code. It uses Go's standard
 `go/format` package for the basics and adds the rules below.
 
 ## What the formatter handles
@@ -36,27 +36,39 @@ for format on save and workspace settings.
 
 ## CLI installation
 
-Build with Go 1.27 or newer. The resulting binary uses the Go standard library
-and runs without an external `gofmt` command.
+Install `ogofmt` for your user account with Go 1.27 or newer. The standalone
+CLI runs without VS Code, Node.js, or an external `gofmt` command.
 
 ```sh
-go install github.com/misabjj/opinionated-go-formatter@latest
+go install github.com/misabjj/opinionated-go-formatter/cmd/ogofmt@latest
+ogofmt --version
 ```
+
+To run `ogofmt` from any project, add the directory printed by `go env GOBIN`
+to your `PATH`. If it prints nothing, use `$(go env GOPATH)/bin`. For example,
+add this line to `~/.zshrc` or `~/.bashrc` when using the default install path.
+
+```sh
+export PATH="$(go env GOPATH)/bin:$PATH"
+```
+
+Existing scripts can keep using `opinionated-go-formatter`. Both commands
+read the same `ogfmt.json` file.
 
 ## Usage
 
 ```sh
 # Preview a file
-opinionated-go-formatter main.go
+ogofmt main.go
 
 # Format a directory in place
-opinionated-go-formatter -w ./internal
+ogofmt -w ./internal
 
 # List files that need formatting
-opinionated-go-formatter --check .
+ogofmt --check .
 
 # Read from stdin and write to stdout
-opinionated-go-formatter < main.go
+ogofmt < main.go
 ```
 
 With `--check`, exit status 0 means the files are formatted and 1 means at
@@ -70,7 +82,7 @@ parallel, with output kept in traversal order.
 From your project root, run
 
 ```sh
-opinionated-go-formatter init
+ogofmt init
 ```
 
 In VS Code, run **Opinionated Go Formatter: Initialize Configuration** from
@@ -220,7 +232,7 @@ every key is an identifier or a string literal. Empty literals such as
 ```sh
 go test -race ./...
 go vet ./...
-go build .
+go build ./cmd/ogofmt
 ```
 
 ### Build the extension
@@ -239,7 +251,7 @@ run `npm run package -- linux-x64`, substituting the desired VS Code target.
 
 ### Publish a version
 
-Keep the versions in `main.go`, `vscode/package.json` and the lockfile in sync.
+Keep the versions in `internal/cli/main.go`, `vscode/package.json` and the lockfile in sync.
 Publish a stable GitHub release with a matching tag such as `v0.5.2`.
 The [release workflow](.github/workflows/publish.yml) tests the CLI and
 extension, builds nine VSIX packages and submits them to the Marketplace.

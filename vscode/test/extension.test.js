@@ -9,7 +9,7 @@ const { formatSource, initializeConfig } = require("../extension");
 const manifest = require("../package.json");
 const { execFileSync } = require("node:child_process");
 
-const executable = process.platform === "win32" ? "ogfmt.exe" : "ogfmt";
+const executable = process.platform === "win32" ? "ogofmt.exe" : "ogofmt";
 const binary = path.resolve(__dirname, "..", "bin", executable);
 
 function workspace(context) {
@@ -24,7 +24,7 @@ function format(source, filename, gap = "blank") {
 
 test("the packaged CLI and VS Code use the same release", () => {
     const version = execFileSync(binary, ["--version"], { encoding: "utf8" });
-    assert.equal(version.trim(), manifest.name + " " + manifest.version);
+    assert.equal(version.trim(), "ogofmt " + manifest.version);
 });
 
 test("initialize a workspace and apply edits to ogfmt.json on the next format", async (context) => {

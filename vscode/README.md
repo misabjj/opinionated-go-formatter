@@ -50,7 +50,7 @@ and expressions without a safe break can exceed the width.
 Run **Opinionated Go Formatter: Initialize Configuration** from the Command
 Palette to create and open `ogfmt.json` in your workspace folder. The command
 leaves an existing file untouched. You can also run
-`opinionated-go-formatter init` from the CLI.
+`ogofmt init` from the [standalone CLI](https://github.com/misabjj/opinionated-go-formatter#cli-installation).
 
 The initializer sets `maxWidth` to 80 and `indentSize` to 4. Set `maxWidth`
 to any positive integer and `indentSize` to 2 or 4 spaces. Omitted settings

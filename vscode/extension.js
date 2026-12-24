@@ -35,7 +35,7 @@ function formatSource(binary, source, filename, gap, signal, workspaceFolder) {
 
 function activate(context) {
     const vscode = require("vscode");
-    const executable = process.platform === "win32" ? "ogfmt.exe" : "ogfmt";
+    const executable = process.platform === "win32" ? "ogofmt.exe" : "ogofmt";
     const binary = context.asAbsolutePath(path.join("bin", executable));
     const selector = [
         { language: "go", scheme: "file" },

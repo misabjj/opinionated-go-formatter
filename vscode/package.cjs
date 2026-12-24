@@ -35,12 +35,12 @@ function build(target) {
     if (!Object.hasOwn(targets, target)) throw new Error("Unsupported platform " + target);
 
     const [platform, architecture] = targets[target];
-    const executable = platform === "windows" ? "ogfmt.exe" : "ogfmt";
+    const executable = platform === "windows" ? "ogofmt.exe" : "ogofmt";
     mkdirSync("bin", { recursive: true });
-    rmSync(platform === "windows" ? "bin/ogfmt" : "bin/ogfmt.exe", { force: true });
+    rmSync(platform === "windows" ? "bin/ogofmt" : "bin/ogofmt.exe", { force: true });
     execFileSync("go", [
         "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w",
-        "-o", "bin/" + executable, "..",
+        "-o", "bin/" + executable, "../cmd/ogofmt",
     ], {
         stdio: "inherit",
         env: {
