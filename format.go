@@ -123,7 +123,12 @@ func expandable(lit *ast.CompositeLit) bool {
 					return false
 				}
 
-				if _, ok := field.Key.(*ast.Ident); !ok {
+				if _, ok := field.Key.(*ast.Ident); ok {
+					continue
+				}
+
+				key, ok := field.Key.(*ast.BasicLit)
+				if !ok || key.Kind != token.STRING {
 					return false
 				}
 			}

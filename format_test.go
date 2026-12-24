@@ -119,6 +119,35 @@ var empty = map[string]string{}
 	checkFormatting(test, input, expected)
 }
 
+func TestExpandStringKeysInNamedMaps(test *testing.T) {
+	input := `package example
+
+func checkCats() {
+	client.AssertDatabaseHas("cats", db.Values{"name": "Miso", "breed": "Siamese"})
+	save(Values{"breed": nil})
+}
+
+var empty = db.Values{}
+var indexed = Scores{3: 7}
+`
+	expected := `package example
+
+func checkCats() {
+	client.AssertDatabaseHas("cats", db.Values{
+		"name":  "Miso",
+		"breed": "Siamese",
+	})
+	save(Values{
+		"breed": nil,
+	})
+}
+
+var empty = db.Values{}
+var indexed = Scores{3: 7}
+`
+	checkFormatting(test, input, expected)
+}
+
 func TestSeparateInlineErrorCheckFromStructLiteral(test *testing.T) {
 	input := `package dogs
 
