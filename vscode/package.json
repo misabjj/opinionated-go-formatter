@@ -2,7 +2,7 @@
   "name": "opinionated-go-formatter",
   "displayName": "Opinionated Go Formatter",
   "description": "Format Go with configurable wrapping and indentation, spaced error checks, indented switch cases, and project exclusions.",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "publisher": "misabjj",
   "license": "MIT",
   "icon": "icon.png",

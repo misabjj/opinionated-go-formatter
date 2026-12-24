@@ -224,8 +224,19 @@ checkDatabase()
 ```
 
 For named types such as `db.Values`, the formatter expands literals when
-every key is an identifier or a string literal. Empty literals such as
+every key is an identifier or a string literal. The same rule applies when
+a slice, array, or map supplies the element type. Empty literals such as
 `db.Values{}` stay compact.
+
+```go
+var All = []laravel.Seeder{
+	{
+		Name:          "database",
+		Run:           database,
+		WithoutEvents: true,
+	},
+}
+```
 
 ## Development
 

@@ -116,6 +116,35 @@ func Web(route *routing.Router, cfg *config.Config) {
 	checkFormatting(test, input, expected)
 }
 
+func TestExpandFieldsWithOmittedElementType(test *testing.T) {
+	input := `package seeders
+
+var All = []laravel.Seeder{
+	{Name: "database", Run: database, WithoutEvents: true},
+}
+`
+	expected := `package seeders
+
+var All = []laravel.Seeder{
+	{
+		Name:          "database",
+		Run:           database,
+		WithoutEvents: true,
+	},
+}
+`
+	checkFormatting(test, input, expected)
+}
+
+func TestKeepUnkeyedAndEmptyElementsCompact(test *testing.T) {
+	source := `package example
+
+var points = []Point{{1, 2}, {}}
+var scores = [][]int{{3: 7}}
+`
+	checkFormatting(test, source, source)
+}
+
 func TestExpandSingleEntryMapsInsideCalls(test *testing.T) {
 	input := `package routes
 

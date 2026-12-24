@@ -211,7 +211,8 @@ func expandable(lit *ast.CompositeLit) bool {
 		case *ast.MapType:
 			return true
 
-		case *ast.Ident,
+		// A nested literal can omit the type supplied by its collection.
+		case nil, *ast.Ident,
 			*ast.SelectorExpr,
 			*ast.IndexExpr,
 			*ast.IndexListExpr,

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.1
+
+- Expand and align keyed fields when a nested literal omits its type,
+  including struct elements in slices, arrays, and maps.
+
 ## v0.8.0
 
 - **Breaking change.** Removed the module-root command. Install `ogofmt` with
