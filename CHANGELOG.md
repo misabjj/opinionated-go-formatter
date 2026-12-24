@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.6
+
+- Insert one blank line before a switch or type switch when it follows
+  another statement in the same block.
+
 ## v0.5.5
 
 - Remove blank lines immediately after the opening brace of multiline

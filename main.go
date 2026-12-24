@@ -68,7 +68,7 @@ func run(args []string, in io.Reader, out, stderr io.Writer) (int, error) {
 	}
 
 	if *version {
-		fmt.Fprintln(out, "opinionated-go-formatter 0.5.5")
+		fmt.Fprintln(out, "opinionated-go-formatter 0.5.6")
 
 		return 0, nil
 	}

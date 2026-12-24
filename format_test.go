@@ -552,3 +552,43 @@ var next = true
 	expected := strings.Replace(input, "[]string{\n\n", "[]string{\n", 1)
 	checkFormatting(test, input, expected)
 }
+
+func TestBlankLineBeforeSwitch(test *testing.T) {
+	input := `package example
+
+func inspect(stmt ast.Stmt) {
+	var values []ast.Expr
+	switch statement := stmt.(type) {
+		case *ast.AssignStmt:
+			values = statement.Rhs
+	}
+	for _, value := range values {
+		kind := classify(value)
+		switch kind {
+			case literal:
+				record(value)
+		}
+	}
+}
+`
+	expected := `package example
+
+func inspect(stmt ast.Stmt) {
+	var values []ast.Expr
+
+	switch statement := stmt.(type) {
+		case *ast.AssignStmt:
+			values = statement.Rhs
+	}
+	for _, value := range values {
+		kind := classify(value)
+
+		switch kind {
+			case literal:
+				record(value)
+		}
+	}
+}
+`
+	checkFormatting(test, input, expected)
+}

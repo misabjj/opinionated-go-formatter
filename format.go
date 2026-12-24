@@ -170,6 +170,7 @@ func applyInsertions(src []byte, edits []insertion) []byte {
 
 func calledSelector(call *ast.CallExpr) *ast.SelectorExpr {
 	function := call.Fun
+
 	switch indexed := function.(type) {
 		case *ast.IndexExpr:
 			function = indexed.X
@@ -251,6 +252,7 @@ func (frame sourceFrame) layout(
 	for node := range ast.Preorder(file) {
 		var list []ast.Stmt
 		var body *ast.BlockStmt
+
 		switch node := node.(type) {
 			case *ast.BasicLit:
 				if node.Kind == token.STRING {
@@ -363,6 +365,7 @@ func wrappedChain(expression ast.Expr, positions *token.File) bool {
 
 func needsSeparation(stmt ast.Stmt, positions *token.File) bool {
 	var values []ast.Expr
+
 	switch statement := stmt.(type) {
 		case *ast.AssignStmt:
 			values = statement.Rhs
@@ -390,9 +393,13 @@ func needsSeparation(stmt ast.Stmt, positions *token.File) bool {
 }
 
 func spacing(prev, next ast.Stmt, gap string, positions *token.File) string {
+	switch next.(type) {
+		case *ast.ReturnStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt:
+			return "blank"
+	}
+
 	_, guard := prev.(*ast.IfStmt)
-	_, ret := next.(*ast.ReturnStmt)
-	if guard || ret || needsSeparation(prev, positions) ||
+	if guard || needsSeparation(prev, positions) ||
 		needsSeparation(next, positions) {
 		return "blank"
 	}
