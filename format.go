@@ -24,7 +24,7 @@ func formatGo(src []byte, gap string) ([]byte, error) {
 	pos, file, err := parse(src)
 
 	if err != nil {
-		return formatFragment(src)
+		return formatFragment(src, gap)
 	}
 
 	code, err := format.Source(expand(src, pos, file))
@@ -43,7 +43,7 @@ func formatGo(src []byte, gap string) ([]byte, error) {
 }
 
 // Parse snippets in a temporary file so expansion also works on editor selections.
-func formatFragment(src []byte) ([]byte, error) {
+func formatFragment(src []byte, gap string) ([]byte, error) {
 	fragment, err := format.Source(src)
 
 	if err != nil {
@@ -62,8 +62,15 @@ func formatFragment(src []byte) ([]byte, error) {
 		}
 
 		expanded := expand(wrapped, positions, file)
+		positions, file, err = parse(expanded)
 
-		return format.Source(expanded[len(wrapper.prefix) : len(expanded)-len(wrapper.suffix)])
+		if err != nil {
+			return nil, err
+		}
+
+		formatted := layout(expanded, positions, file, gap)
+
+		return format.Source(formatted[len(wrapper.prefix) : len(formatted)-len(wrapper.suffix)])
 	}
 
 	return fragment, nil
@@ -73,6 +80,8 @@ type insertion struct {
 	offset int
 	text   string
 }
+
+const chainLengthForWrapping = 3
 
 // Insert line breaks before go/format computes indentation and field alignment.
 func expand(src []byte, pos *token.File, file *ast.File) []byte {
@@ -106,7 +115,7 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 						chained[call] = true
 					}
 				}
-				if len(chain) < 3 {
+				if len(chain) < chainLengthForWrapping {
 					continue
 				}
 
@@ -300,12 +309,39 @@ func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
 	return out
 }
 
-func callback(stmt ast.Stmt) bool {
+func wrappedChain(expression ast.Expr) bool {
+	for range chainLengthForWrapping {
+		call, ok := expression.(*ast.CallExpr)
+		if !ok {
+			return false
+		}
+
+		selector := calledSelector(call)
+		if selector == nil {
+			return false
+		}
+
+		expression = selector.X
+	}
+
+	return true
+}
+
+func needsSeparation(stmt ast.Stmt) bool {
 	var values []ast.Expr
 	switch statement := stmt.(type) {
 		case *ast.AssignStmt:
 			values = statement.Rhs
+			for _, value := range values {
+				if wrappedChain(value) {
+					return true
+				}
+			}
 		case *ast.ExprStmt:
+			if wrappedChain(statement.X) {
+				return true
+			}
+
 			if call, ok := statement.X.(*ast.CallExpr); ok {
 				values = call.Args
 			}
@@ -322,7 +358,7 @@ func callback(stmt ast.Stmt) bool {
 func spacing(prev, next ast.Stmt, gap string) string {
 	_, guard := prev.(*ast.IfStmt)
 	_, ret := next.(*ast.ReturnStmt)
-	if guard || ret || callback(prev) || callback(next) {
+	if guard || ret || needsSeparation(prev) || needsSeparation(next) {
 		return "blank"
 	}
 

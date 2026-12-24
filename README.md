@@ -77,16 +77,21 @@ Use `--error-gap blank` (the default), `--error-gap compact`, or
 also expands nonempty inline callbacks and indents `case` and `default`
 inside switches. Running `gofmt` afterward can undo some of these choices.
 
-Chains of three or more method calls break after each dot. Calls inside
-arguments count separately, so a short nested expression stays on one line.
+Chains of three or more method calls break after each dot. A blank line
+separates the chain from neighboring statements. Calls inside arguments count
+separately, so a short nested expression stays on one line.
 
 ```go
+user := createUser()
+
 client.
 	Resource("cats").
 	Store(session.As(user).Client, map[string]any{
 		"name": "Miso",
 	}).
 	AssertOK()
+
+checkDatabase()
 ```
 
 ## Development

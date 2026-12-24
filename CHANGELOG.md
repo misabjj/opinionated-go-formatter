@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.1
+
+- Separate wrapped call chains from neighboring statements with one blank line, including in snippets. Adjacent chains share a single blank line.
+
 ## v0.2.0
 
 - Split chains of three or more method calls after each dot. Calls inside arguments are evaluated separately for line wrapping.

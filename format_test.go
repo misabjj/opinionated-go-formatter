@@ -152,16 +152,20 @@ func TestSplitChainedCallsAroundMultilineArguments(test *testing.T) {
 	input := `package example
 
 func checkCats() {
+	user := client.Create(factories.User)
 	halogentest.ResourceAt("/admin/cats").Store(test, client.ActingAs(&user).Client, map[string]any{
 		"name":  "  ",
 		"breed": strings.Repeat("x", 81),
 	}).AssertInvalid("name", "breed")
+	client.AssertDatabaseEmpty("cats")
 	client.Get("/admin/cats").AssertOK()
 }
 `
 	expected := `package example
 
 func checkCats() {
+	user := client.Create(factories.User)
+
 	halogentest.
 		ResourceAt("/admin/cats").
 		Store(test, client.ActingAs(&user).Client, map[string]any{
@@ -169,8 +173,29 @@ func checkCats() {
 			"breed": strings.Repeat("x", 81),
 		}).
 		AssertInvalid("name", "breed")
+
+	client.AssertDatabaseEmpty("cats")
 	client.Get("/admin/cats").AssertOK()
 }
+`
+	checkFormatting(test, input, expected)
+}
+
+func TestAdjacentChainsShareOneBlankLine(test *testing.T) {
+	input := "user := create()\nclient.As(user).Get(path).AssertOK()\nrecords := store.Query().Filter(active).All()\ncheck(records)\n"
+	expected := `user := create()
+
+client.
+	As(user).
+	Get(path).
+	AssertOK()
+
+records := store.
+	Query().
+	Filter(active).
+	All()
+
+check(records)
 `
 	checkFormatting(test, input, expected)
 }
