@@ -219,6 +219,7 @@ func expandable(lit *ast.CompositeLit) bool {
 type lineStyle struct {
 	indentChange int
 	verbatim     bool
+	skipBlank    bool
 	gap          string
 }
 
@@ -229,6 +230,12 @@ func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
 	}
 
 	styles := make([]lineStyle, pos.LineCount()+2)
+
+	compactOpening := func(body *ast.BlockStmt) {
+		if body != nil && line(body.Lbrace) < line(body.Rbrace) {
+			styles[line(body.Lbrace)+1].skipBlank = true
+		}
+	}
 
 	protect := func(node ast.Node) {
 		start, end := line(node.Pos())+1, line(node.End())
@@ -246,6 +253,10 @@ func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
 		var list []ast.Stmt
 		var body *ast.BlockStmt
 		switch node := node.(type) {
+			case *ast.FuncDecl:
+				compactOpening(node.Body)
+			case *ast.FuncLit:
+				compactOpening(node.Body)
 			case *ast.BasicLit:
 				if node.Kind == token.STRING {
 					protect(node)
@@ -286,6 +297,10 @@ func layout(code []byte, pos *token.File, file *ast.File, gap string) []byte {
 
 		style := styles[row]
 		depth += style.indentChange
+		if style.skipBlank && !style.verbatim && text[0] == '\n' {
+			continue
+		}
+
 		if !style.verbatim && text[0] != '\n' {
 			blank := bytes.HasSuffix(out, []byte("\n\n"))
 			if style.gap == "blank" && !blank {

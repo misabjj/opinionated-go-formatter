@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.1
+
+- Remove blank lines immediately inside functions, methods and callbacks.
+  Preserve blank lines inside raw strings and multiline comments.
+
 ## v0.5.0
 
 - Add a VS Code extension with a bundled formatter for macOS, Linux and Windows.

@@ -285,3 +285,52 @@ func Create(request *web.Request) {
 `
 	checkFormatting(test, input, expected)
 }
+
+func TestRemoveLeadingBlankLineInMethod(test *testing.T) {
+	input := `package dogs
+
+func (form *NewDog) Rules() validation.Rules {
+
+	return validation.For(form,
+		rule.Field(&form.Name, rule.Required, rule.Max(80)),
+		rule.Field(&form.Breed, rule.Max(80)),
+	)
+}
+`
+	expected := `package dogs
+
+func (form *NewDog) Rules() validation.Rules {
+	return validation.For(form,
+		rule.Field(&form.Name, rule.Required, rule.Max(80)),
+		rule.Field(&form.Breed, rule.Max(80)),
+	)
+}
+`
+	checkFormatting(test, input, expected)
+}
+
+func TestFunctionOpeningKeepsCommentSpacing(test *testing.T) {
+	input := `package dogs
+
+func handler() {
+
+	// Only register dogs with a name.
+
+	register(func() {
+
+		save()
+	})
+}
+`
+	expected := `package dogs
+
+func handler() {
+	// Only register dogs with a name.
+
+	register(func() {
+		save()
+	})
+}
+`
+	checkFormatting(test, input, expected)
+}
