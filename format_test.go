@@ -664,46 +664,36 @@ func process(values []string) {
 	checkFormatting(test, input, expected)
 }
 
-func TestGroupShortAssignmentCases(test *testing.T) {
+func TestSeparateShortAssignmentCases(test *testing.T) {
 	input := `package example
 
-func unwrap(function ast.Expr) ast.Expr {
-	switch indexed := function.(type) {
-	case *ast.IndexExpr:
-		function = indexed.X
-	case *ast.IndexListExpr:
-		function = indexed.X
+func inspect(node ast.Node) {
+	switch node := node.(type) {
+	case *ast.SwitchStmt:
+		body = node.Body
+	case *ast.TypeSwitchStmt:
+		body = node.Body
 	default:
-		function = fallback
+		body = nil
 	}
-
-	return function
 }
 `
 	expected := `package example
 
-func unwrap(function ast.Expr) ast.Expr {
-	switch indexed := function.(type) {
-		case *ast.IndexExpr:
-			function = indexed.X
-		case *ast.IndexListExpr:
-			function = indexed.X
+func inspect(node ast.Node) {
+	switch node := node.(type) {
+		case *ast.SwitchStmt:
+			body = node.Body
+
+		case *ast.TypeSwitchStmt:
+			body = node.Body
 
 		default:
-			function = fallback
+			body = nil
 	}
-
-	return function
 }
 `
 	checkFormatting(test, input, expected)
-	spaced := strings.Replace(
-		input,
-		"\n\tcase *ast.IndexListExpr:",
-		"\n\n\tcase *ast.IndexListExpr:",
-		1,
-	)
-	checkFormatting(test, spaced, expected)
 }
 
 func TestSeparateLongAssignmentCases(test *testing.T) {

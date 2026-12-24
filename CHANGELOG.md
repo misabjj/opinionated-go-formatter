@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.11
+
+- Separate adjacent cases with a blank line even when each case contains
+  just one short assignment.
+
 ## v0.5.10
 
 - Add a blank line before a `for` or `for range` loop that starts a clause

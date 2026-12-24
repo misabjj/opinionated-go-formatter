@@ -188,6 +188,7 @@ func calledSelector(call *ast.CallExpr) *ast.SelectorExpr {
 	switch indexed := function.(type) {
 		case *ast.IndexExpr:
 			function = indexed.X
+
 		case *ast.IndexListExpr:
 			function = indexed.X
 	}
@@ -298,6 +299,7 @@ func (frame sourceFrame) layout(
 
 			case *ast.SwitchStmt:
 				body = node.Body
+
 			case *ast.TypeSwitchStmt:
 				body = node.Body
 
@@ -454,36 +456,9 @@ func needsSeparation(stmt ast.Stmt, positions *token.File) bool {
 	return false
 }
 
-func shortAssignmentCase(stmt ast.Stmt, positions *token.File) bool {
-	clause, ok := stmt.(*ast.CaseClause)
-
-	if !ok || len(clause.List) == 0 || len(clause.Body) != 1 {
-		return false
-	}
-
-	assignment, ok := clause.Body[0].(*ast.AssignStmt)
-
-	if !ok {
-		return false
-	}
-
-	start := positions.PositionFor(assignment.Pos(), false)
-	end := positions.PositionFor(assignment.End(), false)
-
-	return start.Line == end.Line
-}
-
 func spacing(prev, next ast.Stmt, gap string, positions *token.File) string {
 	switch next.(type) {
-		case *ast.CaseClause:
-			if shortAssignmentCase(prev, positions) &&
-				shortAssignmentCase(next, positions) {
-				return "compact"
-			}
-
-			return "blank"
-
-		case *ast.ReturnStmt, *ast.CommClause:
+		case *ast.CaseClause, *ast.CommClause, *ast.ReturnStmt:
 			return "blank"
 	}
 
