@@ -768,3 +768,38 @@ func register() {
 `
 	checkFormatting(test, source, source)
 }
+
+func TestBlankLineBeforeFirstLoopInClause(test *testing.T) {
+	expected := `package example
+
+func inspect(lit *ast.CompositeLit) {
+	switch lit.Type.(type) {
+		case *ast.Ident,
+			*ast.SelectorExpr,
+			*ast.IndexExpr,
+			*ast.IndexListExpr,
+			*ast.StructType:
+
+			for _, element := range lit.Elts {
+				check(element)
+			}
+
+		default:
+			return
+	}
+
+	select {
+	case <-ready:
+
+		for active() {
+			step()
+		}
+
+	default:
+		return
+	}
+}
+`
+	input := strings.ReplaceAll(expected, ":\n\n", ":\n")
+	checkFormatting(test, input, expected)
+}

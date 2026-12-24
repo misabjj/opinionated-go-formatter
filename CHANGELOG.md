@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.10
+
+- Add a blank line before a `for` or `for range` loop that starts a clause
+  in a switch or select.
+
 ## v0.5.9
 
 - Separate control-flow blocks from neighboring statements on both sides.

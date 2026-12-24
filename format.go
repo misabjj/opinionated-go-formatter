@@ -211,6 +211,7 @@ func expandable(lit *ast.CompositeLit) bool {
 			*ast.IndexExpr,
 			*ast.IndexListExpr,
 			*ast.StructType:
+
 			for _, element := range lit.Elts {
 				field, ok := element.(*ast.KeyValueExpr)
 
@@ -254,6 +255,22 @@ func (frame sourceFrame) layout(
 	}
 
 	styles := make([]lineStyle, pos.LineCount()+2)
+
+	styleClause := func(colon token.Pos, statements []ast.Stmt) {
+		labelLine := line(colon)
+		afterLabel := &styles[labelLine+1]
+
+		if len(statements) > 0 && line(statements[0].Pos()) > labelLine {
+			switch statements[0].(type) {
+				case *ast.ForStmt, *ast.RangeStmt:
+					afterLabel.gap = "blank"
+
+					return
+			}
+		}
+
+		afterLabel.skipBlank = true
+	}
 
 	protect := func(node ast.Node) {
 		start, end := line(node.Pos())+1, line(node.End())
@@ -302,11 +319,11 @@ func (frame sourceFrame) layout(
 				list = node.List
 
 			case *ast.CaseClause:
-				styles[line(node.Colon)+1].skipBlank = true
+				styleClause(node.Colon, node.Body)
 				list = node.Body
 
 			case *ast.CommClause:
-				styles[line(node.Colon)+1].skipBlank = true
+				styleClause(node.Colon, node.Body)
 				list = node.Body
 		}
 
