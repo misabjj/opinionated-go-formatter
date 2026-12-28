@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.3
+
+- Expand nonempty one-line functions and methods. Separate consecutive
+  declarations with a blank line and keep documentation with its function.
+
 ## v0.8.2
 
 - Keep a leading loop directly below `case` and `default` in switches and

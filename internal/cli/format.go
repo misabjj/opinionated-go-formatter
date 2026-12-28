@@ -83,6 +83,17 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 		edits = append(edits, insertion{pos.Offset(at), text})
 	}
 
+	expandBody := func(body *ast.BlockStmt) {
+		if body == nil || len(body.List) == 0 {
+			return
+		}
+
+		if pos.Line(body.Lbrace) == pos.Line(body.Rbrace) {
+			add(body.Lbrace+1, "\n")
+			add(body.Rbrace, "\n")
+		}
+	}
+
 	for node := range ast.Preorder(file) {
 		switch node := node.(type) {
 			case *ast.CallExpr:
@@ -122,14 +133,11 @@ func expand(src []byte, pos *token.File, file *ast.File) []byte {
 					}
 				}
 
-			case *ast.FuncLit:
-				body := node.Body
+			case *ast.FuncDecl:
+				expandBody(node.Body)
 
-				if len(body.List) > 0 &&
-					pos.Line(body.Lbrace) == pos.Line(body.Rbrace) {
-					add(body.Lbrace+1, "\n")
-					add(body.Rbrace, "\n")
-				}
+			case *ast.FuncLit:
+				expandBody(node.Body)
 
 			case *ast.CompositeLit:
 				if !expandable(node) {
@@ -261,6 +269,18 @@ func (frame sourceFrame) layout(
 	}
 
 	styles := make([]lineStyle, pos.LineCount()+2)
+
+	for index, declaration := range file.Decls {
+		function, ok := declaration.(*ast.FuncDecl)
+
+		if index == 0 || !ok || function.Doc != nil {
+			continue
+		}
+
+		if _, ok := file.Decls[index-1].(*ast.FuncDecl); ok {
+			styles[line(function.Pos())].gap = "blank"
+		}
+	}
 
 	protect := func(node ast.Node) {
 		start, end := line(node.Pos())+1, line(node.End())

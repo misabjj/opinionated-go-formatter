@@ -24,6 +24,55 @@ func checkFormatting(test *testing.T, input, want string) {
 	}
 }
 
+func TestExpandAdjacentMethods(test *testing.T) {
+	input := `func (*Inspire) Name() string        { return "inspire" }
+func (*Inspire) Description() string { return "Display an inspiring quote" }
+`
+	expected := `func (*Inspire) Name() string {
+	return "inspire"
+}
+
+func (*Inspire) Description() string {
+	return "Display an inspiring quote"
+}
+`
+	checkFormatting(test, input, expected)
+	checkFormatting(
+		test,
+		"package commands\n\n"+input,
+		"package commands\n\n"+expected,
+	)
+}
+
+func TestExpandFunctionsWithDocumentation(test *testing.T) {
+	input := `package example
+
+func original() int { return 1 }
+// Next returns the next number.
+func Next() int { return original() + 1 }
+
+func empty() {}
+
+func external()
+`
+	expected := `package example
+
+func original() int {
+	return 1
+}
+
+// Next returns the next number.
+func Next() int {
+	return original() + 1
+}
+
+func empty() {}
+
+func external()
+`
+	checkFormatting(test, input, expected)
+}
+
 func TestLeaveCommentsAndRawStringsAlone(test *testing.T) {
 	input := "package example\n\nfunc process() {\n\tmessage := `err := " +
 		"read()\n\nif err != nil {}`\n\terr := read(message)\n\t// Handle " +
