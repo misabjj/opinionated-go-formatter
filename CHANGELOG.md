@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.4
+
+- Remove blank lines between consecutive call arguments while preserving
+  spacing around intervening comments.
+
 ## v0.8.3
 
 - Expand nonempty one-line functions and methods. Separate consecutive

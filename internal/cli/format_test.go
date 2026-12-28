@@ -371,6 +371,31 @@ func Create(request *web.Request) {
 	checkFormatting(test, input, expected)
 }
 
+func TestRemoveBlankLinesBetweenArguments(test *testing.T) {
+	expected := `return validation.For(form,
+	rule.Field(&form.Prize, rule.Required, rule.Max(100)),
+	rule.Field(&form.Capacity, rule.Required, rule.Between(2, 100)),
+)
+`
+	input := strings.ReplaceAll(expected, ",\n\t", ",\n\n\t")
+	checkFormatting(test, input, expected)
+}
+
+func TestPreserveSpacingInsideArgumentsAndAroundComments(test *testing.T) {
+	source := `run(first,
+
+	// Keep the handler with its documentation.
+	func() {
+		start()
+
+		return
+	},
+	"last",
+)
+`
+	checkFormatting(test, source, source)
+}
+
 func TestRemoveLeadingBlankLineInMethod(test *testing.T) {
 	input := `package dogs
 

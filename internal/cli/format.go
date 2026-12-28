@@ -312,6 +312,22 @@ func (frame sourceFrame) layout(
 			case *ast.TypeSwitchStmt:
 				body = node.Body
 
+			case *ast.CallExpr:
+				for index := 1; index < len(node.Args); index++ {
+					end := node.Args[index-1].End()
+					start := node.Args[index].Pos()
+
+					if line(start) <= line(end)+1 {
+						continue
+					}
+
+					between := code[pos.Offset(end):pos.Offset(start)]
+
+					if len(bytes.Trim(between, ", \t\r\n")) == 0 {
+						styles[line(start)].gap = "compact"
+					}
+				}
+
 			case *ast.CompositeLit:
 				if open := line(node.Lbrace); open < line(node.Rbrace) {
 					styles[open+1].skipBlank = true
