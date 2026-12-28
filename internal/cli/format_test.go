@@ -791,19 +791,23 @@ func register() {
 	checkFormatting(test, source, source)
 }
 
-func TestBlankLineBeforeFirstLoopInClause(test *testing.T) {
+func TestKeepFirstLoopNextToClauseLabel(test *testing.T) {
 	expected := `package example
 
-func inspect(lit *ast.CompositeLit) {
-	switch lit.Type.(type) {
+func inspect(node ast.Node) {
+	switch node := node.(type) {
 		case *ast.Ident,
 			*ast.SelectorExpr,
 			*ast.IndexExpr,
 			*ast.IndexListExpr,
 			*ast.StructType:
-
-			for _, element := range lit.Elts {
+			for _, element := range elements {
 				check(element)
+			}
+
+		case *ast.BlockStmt:
+			for _, statement := range node.List {
+				inspect(statement)
 			}
 
 		default:
@@ -812,16 +816,17 @@ func inspect(lit *ast.CompositeLit) {
 
 	select {
 	case <-ready:
-
 		for active() {
 			step()
 		}
 
 	default:
-		return
+		for waiting() {
+			wait()
+		}
 	}
 }
 `
-	input := strings.ReplaceAll(expected, ":\n\n", ":\n")
+	input := strings.ReplaceAll(expected, ":\n", ":\n\n")
 	checkFormatting(test, input, expected)
 }

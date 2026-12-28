@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.2
+
+- Keep a leading loop directly below `case` and `default` in switches and
+  selects. Keep the blank line before a loop that follows another statement.
+
 ## v0.8.1
 
 - Expand and align keyed fields when a nested literal omits its type,

@@ -16,7 +16,7 @@
 | Control flow | Adds a blank line before and after `if`, `for`, `for range`, `switch`, `select`, and standalone blocks when another statement is adjacent. Keeps `else` attached. |
 | Block boundaries | Removes blank lines just inside opening and closing braces of statement blocks and after the opening brace of a composite literal. |
 | Error checks and returns | Adds a blank line before `if err != nil` and `return` when they follow another statement. Error spacing is [configurable](#error-checks). |
-| Switches and selects | Indents `case` and `default` inside switches. Separates clauses in both switches and selects, even for one-line assignments. Adds a blank line before a loop that starts a clause. |
+| Switches and selects | Indents `case` and `default` inside switches. Separates clauses in both switches and selects, even for one-line assignments. Keeps the first statement directly below its label. |
 | Structs and maps | Puts each keyed struct field or map entry on its own line, aligns adjacent values, and adds a trailing comma. Even a single entry expands inside a call. |
 | Anonymous functions | Expands nonempty one-line function literals. Separates callback assignments and calls that take callbacks from nearby statements. |
 | Method chains | Breaks chains of three or more calls after each dot. Two-call chains wrap when too long. Counts calls inside arguments separately. |
@@ -190,8 +190,8 @@ Choose `blank` (default) to insert a blank line, `compact` to remove it, or
 
 ### Switch cases
 
-Short cases get the same spacing as longer ones. A leading loop gets a
-blank line above it, while a leading `return` stays next to its label.
+Short cases get the same spacing as longer ones. A leading `for` or `return`
+stays directly below the `case` or `default` label.
 
 ```go
 switch node := node.(type) {
@@ -202,7 +202,6 @@ switch node := node.(type) {
 		body = node.Body
 
 	case *ast.BlockStmt:
-
 		for _, statement := range node.List {
 			inspect(statement)
 		}
