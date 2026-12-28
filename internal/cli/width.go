@@ -67,6 +67,7 @@ func (options formatOptions) formatExpanded(
 			positions:     positions,
 			long:          long,
 		}
+
 		plan.wrapLines(file)
 
 		if len(plan.edits) == 0 {

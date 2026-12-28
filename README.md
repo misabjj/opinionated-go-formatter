@@ -18,6 +18,7 @@
 | Error checks and returns | Adds a blank line before `if err != nil` and `return` when they follow another statement. Error spacing is [configurable](#error-checks). |
 | Switches and selects | Indents `case` and `default` inside switches. Separates clauses in both switches and selects, even for one-line assignments. Keeps the first statement directly below its label. |
 | Structs and maps | Puts each keyed struct field or map entry on its own line, aligns adjacent values, and adds a trailing comma. Even a single entry expands inside a call. |
+| Assignments | Adds a blank line after assigning a multiline composite literal, including a pointer such as `&Ticket{...}`. |
 | Functions and methods | Expands nonempty one-line bodies and separates consecutive declarations with a blank line. |
 | Function calls | Removes blank lines between arguments unless a comment separates them. |
 | Anonymous functions | Expands nonempty one-line function literals. Separates callback assignments and calls that take callbacks from nearby statements. |

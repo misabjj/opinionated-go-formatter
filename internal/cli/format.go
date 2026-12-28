@@ -495,6 +495,25 @@ func needsSeparation(stmt ast.Stmt, positions *token.File) bool {
 	return false
 }
 
+func assignsMultilineLiteral(statement ast.Stmt, positions *token.File) bool {
+	assignment, ok := statement.(*ast.AssignStmt)
+
+	if !ok {
+		return false
+	}
+
+	value := ast.Unparen(assignment.Rhs[len(assignment.Rhs)-1])
+
+	if address, ok := value.(*ast.UnaryExpr); ok && address.Op == token.AND {
+		value = ast.Unparen(address.X)
+	}
+
+	literal, ok := value.(*ast.CompositeLit)
+
+	return ok && positions.PositionFor(literal.Lbrace, false).Line <
+		positions.PositionFor(literal.Rbrace, false).Line
+}
+
 func spacing(prev, next ast.Stmt, gap string, positions *token.File) string {
 	switch next.(type) {
 		case *ast.CaseClause, *ast.CommClause, *ast.ReturnStmt:
@@ -509,7 +528,8 @@ func spacing(prev, next ast.Stmt, gap string, positions *token.File) string {
 		return gap
 	}
 
-	if needsSeparation(next, positions) {
+	if assignsMultilineLiteral(prev, positions) ||
+		needsSeparation(next, positions) {
 		return "blank"
 	}
 

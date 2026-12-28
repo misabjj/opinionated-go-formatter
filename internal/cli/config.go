@@ -108,6 +108,7 @@ func (rules projectRules) withConfig(dir string) (projectRules, error) {
 		MaxWidth: &rules.options.maxWidth,
 		Ignore:   []string{},
 	}
+
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 

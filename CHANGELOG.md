@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.5
+
+- Separate a multiline composite literal assignment from the next statement
+  with a blank line. Keep single-line literals compact.
+
 ## v0.8.4
 
 - Remove blank lines between consecutive call arguments while preserving

@@ -12,6 +12,7 @@ func checkFormatting(test *testing.T, input, want string) {
 		options := formatOptions{
 			maxWidth: defaultMaxWidth,
 		}
+
 		got, err := options.formatGo([]byte(src), "blank")
 
 		if err != nil {
@@ -850,13 +851,35 @@ func TestSeparateStatementBlocksFromNeighbors(test *testing.T) {
 	}
 }
 
-func TestBlockSpacingIgnoresLiteralBraces(test *testing.T) {
+func TestSeparateMultilineLiteralFromNextAssignment(test *testing.T) {
+	expected := `package tickets
+
+func claim() {
+	prepare()
+	ticket := models.Ticket{
+		RaffleID: raffle.ID,
+		UserID:   models.CurrentUser(request).ID,
+		Number:   form.Number,
+	}
+
+	err = actions.ClaimTicket(request, &ticket)
+}
+`
+	input := strings.Replace(expected, "}\n\n\terr =", "}\n\terr =", 1)
+	checkFormatting(test, input, expected)
+}
+
+func TestSeparateExpandedPointerLiteralFromCall(test *testing.T) {
+	input := "dog := &Dog{Name: \"Miso\"}\nsave(dog)\n"
+	expected := "dog := &Dog{\n\tName: \"Miso\",\n}\n\nsave(dog)\n"
+	checkFormatting(test, input, expected)
+}
+
+func TestBlockSpacingIgnoresInlineLiteralBraces(test *testing.T) {
 	source := `package example
 
 func register() {
-	dog := Dog{
-		Name: "Miso",
-	}
+	dog := Dog{}
 	save(dog)
 	println("}")
 	finish()
